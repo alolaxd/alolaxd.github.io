@@ -235,6 +235,9 @@ a:focus-visible {
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 1rem;
 }
+.card-featured {
+  grid-column: 1 / -1;
+}
 .card {
   display: flex;
   flex-direction: column;
