@@ -29,8 +29,8 @@
   </head>
 
   <body>
-    <canvas id="snow" aria-hidden="true"></canvas>
-    <main data-snow="medium">
+    <div id="ornament-curtain" class="ornament-curtain" aria-hidden="true"></div>
+    <main>
       <header class="banner">
         <a class="avatar-link" href="https://github.com/alolaxd" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile of alolaxd">
           <img
@@ -78,7 +78,7 @@
       <section aria-labelledby="skills">
         <h2 id="skills">What I know</h2>
         <ul class="skills">
-          <li class="skill" data-snow="large">
+          <li class="skill" data-ornaments="3">
             <div class="skill-head"><span class="skill-name">Python</span><span class="skill-level">everyday driver</span></div>
             <div class="bar" role="img" aria-label="Python: everyday driver"><span style="--level: 90%"></span></div>
           </li>
@@ -86,7 +86,7 @@
             <div class="skill-head"><span class="skill-name">JavaScript</span><span class="skill-level">web work</span></div>
             <div class="bar" role="img" aria-label="JavaScript: web work"><span style="--level: 75%"></span></div>
           </li>
-          <li class="skill" data-snow="small">
+          <li class="skill" data-ornaments="1">
             <div class="skill-head"><span class="skill-name">Node.js</span><span class="skill-level">small services</span></div>
             <div class="bar" role="img" aria-label="Node.js: small services"><span style="--level: 70%"></span></div>
           </li>
@@ -94,7 +94,7 @@
             <div class="skill-head"><span class="skill-name">C</span><span class="skill-level">comfortable</span></div>
             <div class="bar" role="img" aria-label="C: comfortable"><span style="--level: 70%"></span></div>
           </li>
-          <li class="skill" data-snow="medium">
+          <li class="skill" data-ornaments="2">
             <div class="skill-head"><span class="skill-name">TypeScript</span><span class="skill-level">typed web</span></div>
             <div class="bar" role="img" aria-label="TypeScript: typed web"><span style="--level: 65%"></span></div>
           </li>
@@ -102,11 +102,11 @@
             <div class="skill-head"><span class="skill-name">React</span><span class="skill-level">UI work</span></div>
             <div class="bar" role="img" aria-label="React: UI work"><span style="--level: 65%"></span></div>
           </li>
-          <li class="skill" data-snow="large">
+          <li class="skill" data-ornaments="3">
             <div class="skill-head"><span class="skill-name">Metal</span><span class="skill-level">GPU work</span></div>
             <div class="bar" role="img" aria-label="Metal: GPU work"><span style="--level: 65%"></span></div>
           </li>
-          <li class="skill" data-snow="small">
+          <li class="skill" data-ornaments="1">
             <div class="skill-head"><span class="skill-name">Firebase</span><span class="skill-level">quick backends</span></div>
             <div class="bar" role="img" aria-label="Firebase: quick backends"><span style="--level: 60%"></span></div>
           </li>
@@ -114,7 +114,7 @@
             <div class="skill-head"><span class="skill-name">HTML</span><span class="skill-level">this website lol</span></div>
             <div class="bar" role="img" aria-label="HTML: this website lol"><span style="--level: 80%"></span></div>
           </li>
-          <li class="skill" data-snow="medium">
+          <li class="skill" data-ornaments="2">
             <div class="skill-head"><span class="skill-name">Objective-C</span><span class="skill-level">apple runtime</span></div>
             <div class="bar" role="img" aria-label="Objective-C: apple runtime"><span style="--level: 50%"></span></div>
           </li>
@@ -128,7 +128,7 @@
       <section aria-labelledby="projects">
         <h2 id="projects">Projects</h2>
         <div class="projects">
-          <article class="card card-featured" data-snow="medium">
+          <article class="card card-featured" data-ornaments="3">
             <div class="card-top">
               <h3>pwnsh</h3>
               <span class="stars" aria-label="23 GitHub stars">★ 23</span>
@@ -162,7 +162,7 @@
             </a>
           </article>
 
-          <article class="card" data-snow="small">
+          <article class="card" data-ornaments="1">
             <div class="card-top">
               <h3>iTux</h3>
               <span class="stars" aria-label="0 GitHub stars">★ 0</span>
@@ -211,287 +211,135 @@
       document.getElementById("year").textContent = new Date().getFullYear();
 
       (() => {
-        const canvas = document.getElementById("snow");
-        const ctx = canvas.getContext("2d");
         const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        let width = 0;
-        let height = 0;
-        let flakes = [];
-        let time = 0;
-        const pointer = { x: -9999, y: -9999, active: false };
         const rand = (min, max) => min + Math.random() * (max - min);
-        const pileSizes = {
-          small: { height: [14, 22], lumps: [4, 12], flecks: [1, 3] },
-          medium: { height: [24, 36], lumps: [6, 20], flecks: [2, 5] },
-          large: { height: [38, 56], lumps: [10, 24], flecks: [4, 7] }
-        };
-        const piles = [];
+        const colors = [
+          { color: "#d7263d", light: "#ff8fa3", dark: "#5c0a16" },
+          { color: "#f2b705", light: "#fff0a8", dark: "#7a5500" },
+          { color: "#2f9e44", light: "#8ce99a", dark: "#0b3d1a" },
+          { color: "#2f6fdb", light: "#9ec5ff", dark: "#0b2a66" },
+          { color: "#c0c8d0", light: "#ffffff", dark: "#59636e" },
+          { color: "#e85d9e", light: "#ffc2dd", dark: "#6e173f" }
+        ];
 
-        function makeFlake(x, y, burst = false) {
-          return {
-            x: x ?? Math.random() * width,
-            y: y ?? Math.random() * height,
-            r: burst ? rand(1, 2.6) : rand(0.7, 2.3),
-            vx: burst ? rand(-2.6, 2.6) : rand(-0.18, 0.18),
-            vy: burst ? rand(-2.6, 1.2) : rand(0.25, 1.15),
-            sway: rand(0.2, 0.7),
-            phase: rand(0, Math.PI * 2),
-            alpha: rand(0.35, 0.9),
-            burst,
-            pile: false,
-            life: 1
-          };
+        function makeBauble(size, palette, className) {
+          const bauble = document.createElement("div");
+          bauble.className = `bauble ${className}`;
+          bauble.setAttribute("aria-hidden", "true");
+          bauble.style.setProperty("--bauble-size", `${size.toFixed(1)}px`);
+          bauble.style.setProperty("--bauble-color", palette.color);
+          bauble.style.setProperty("--bauble-light", palette.light);
+          bauble.style.setProperty("--bauble-dark", palette.dark);
+          return bauble;
         }
 
-        function createPile(host) {
-          const config = pileSizes[host.dataset.snow] || pileSizes.medium;
-          const height = Math.round(rand(config.height[0], config.height[1]));
-          const hostWidth = host.clientWidth || 320;
-          const desiredLumps = Math.round(hostWidth / Math.max(18, height * 0.7));
-          const lumpCount = Math.max(config.lumps[0], Math.min(config.lumps[1], desiredLumps));
+        function createCluster(host) {
+          const count = Number(host.dataset.ornaments) || 0;
+          if (count < 1) return;
+          host.classList.add("ornament-host");
+          const cluster = document.createElement("div");
+          cluster.className = "ornament-cluster";
+          cluster.setAttribute("aria-hidden", "true");
+          const slots = count === 1 ? [50] : count === 2 ? [38, 64] : [24, 50, 76];
+          const hero = Math.floor(Math.random() * count);
 
-          const pile = document.createElement("div");
-          pile.className = "snow-pile";
-          pile.setAttribute("aria-hidden", "true");
-          pile.style.setProperty("--snow-height", `${height}px`);
-          pile.style.setProperty("--snow-overhang", `${-Math.round(rand(5, 13))}px`);
-          pile.style.setProperty("--snow-sink", `${Math.round(rand(3, 8))}px`);
-
-          for (let i = 0; i < lumpCount; i += 1) {
-            const lump = document.createElement("span");
-            const width = rand(6, 18);
-            const lumpHeight = rand(height * 0.35, height);
-            const x = ((i + 0.5) / lumpCount) * 100 + rand(-6, 6);
-
-            lump.className = "snow-lump";
-            lump.style.width = `${width.toFixed(1)}%`;
-            lump.style.height = `${lumpHeight.toFixed(1)}px`;
-            lump.style.left = `calc(${x.toFixed(2)}% - ${(width / 2).toFixed(1)}%)`;
-            lump.style.setProperty("--lump-bottom", `${rand(-2, 4).toFixed(1)}px`);
-            lump.style.setProperty("--shiver-x", `${rand(-1.7, 1.7).toFixed(2)}px`);
-            lump.style.setProperty("--shiver-delay", `${rand(-1.3, 0).toFixed(2)}s`);
-            lump.style.setProperty("--shiver-duration", `${rand(0.42, 0.85).toFixed(2)}s`);
-            pile.appendChild(lump);
-          }
-
-          const fleckCount = Math.round(rand(config.flecks[0], config.flecks[1]));
-          for (let i = 0; i < fleckCount; i += 1) {
-            const fleck = document.createElement("span");
-            const size = rand(2, 5);
-            fleck.className = "snow-fleck";
-            fleck.style.width = `${size.toFixed(1)}px`;
-            fleck.style.height = `${size.toFixed(1)}px`;
-            fleck.style.left = `${rand(4, 96).toFixed(2)}%`;
-            fleck.style.bottom = `${rand(height * 0.4, height * 0.9).toFixed(1)}px`;
-            pile.appendChild(fleck);
-          }
-
-          host.classList.add("snow-host");
-          host.appendChild(pile);
-          piles.push({
-            host,
-            pile,
-            rect: null,
-            active: false,
-            lastSpawn: 0,
-            nextIdle: performance.now() + rand(900, 3500)
+          slots.forEach((slot, i) => {
+            const size = i === hero ? rand(28, 34) : rand(17, 24);
+            const x = slot + rand(-6, 6);
+            const palette = colors[Math.floor(Math.random() * colors.length)];
+            const bauble = makeBauble(size, palette, "cluster-ornament");
+            bauble.style.left = `calc(${x.toFixed(2)}% - ${(size / 2).toFixed(1)}px)`;
+            bauble.style.setProperty("--ornament-bottom", `${rand(0, 4).toFixed(1)}px`);
+            bauble.style.setProperty("--rock-duration", `${rand(3.2, 5.8).toFixed(2)}s`);
+            bauble.style.setProperty("--rock-delay", `${rand(-4, 0).toFixed(2)}s`);
+            cluster.appendChild(bauble);
           });
+
+          host.appendChild(cluster);
         }
 
-        function createSnowPiles() {
-          document.querySelectorAll("[data-snow]").forEach(createPile);
-        }
+        document.querySelectorAll("[data-ornaments]").forEach(createCluster);
 
-        function refreshPileRects() {
-          piles.forEach((item) => {
-            item.rect = item.pile.getBoundingClientRect();
-          });
-        }
+        const curtain = document.getElementById("ornament-curtain");
+        let drops = [];
+        let scrollY = window.scrollY;
+        let frameId = 0;
 
-        function spawnPileSnow(item, count) {
-          if (!item.rect) return;
-          const rect = item.rect;
+        function buildCurtain() {
+          curtain.querySelectorAll(".curtain-drop").forEach((drop) => drop.remove());
+          drops = [];
+          const curtainWidth = curtain.clientWidth;
+          const curtainHeight = curtain.clientHeight;
+          const count = Math.max(14, Math.min(30, Math.round(curtainWidth / 62)));
+          const maxString = Math.max(26, curtainHeight - 44);
+          const minString = Math.max(18, maxString * 0.36);
+
           for (let i = 0; i < count; i += 1) {
-            const flake = makeFlake(
-              rect.left + rand(rect.width * 0.08, rect.width * 0.92),
-              rect.top + rand(rect.height * 0.35, rect.height * 0.8),
-              true
-            );
-            flake.r = rand(1.1, 3);
-            flake.vx = rand(-0.7, 0.7);
-            flake.vy = rand(0.2, 1.1);
-            flake.alpha = rand(0.75, 1);
-            flake.pile = true;
-            flake.life = rand(1.1, 1.7);
-            flakes.push(flake);
-          }
-          if (flakes.length > 300) {
-            flakes.splice(0, flakes.length - 300);
-          }
-        }
+            const x = ((i + 0.5) / count) * 100 + rand(-1.8, 1.8);
+            const size = rand(14, 31);
+            const stringLength = rand(minString, maxString);
+            const palette = colors[Math.floor(Math.random() * colors.length)];
+            const drop = document.createElement("div");
+            drop.className = "curtain-drop";
+            drop.style.left = `${x.toFixed(2)}%`;
+            drop.style.height = `${(stringLength + size).toFixed(1)}px`;
+            drop.style.setProperty("--bauble-size", `${size.toFixed(1)}px`);
 
-        function updatePiles(now) {
-          for (const item of piles) {
-            const rect = item.rect;
-            if (!rect) continue;
-            const radius = Math.max(90, rect.height * 2.3);
-            const cx = rect.left + rect.width / 2;
-            const cy = rect.top + rect.height / 2;
-            const dx = pointer.x - cx;
-            const dy = pointer.y - cy;
-            const near = pointer.active && dx * dx + dy * dy < radius * radius;
-
-            if (near !== item.active) {
-              item.active = near;
-              item.pile.classList.toggle("is-active", near);
-              item.nextIdle = now + rand(2200, 6000);
-              if (near) spawnPileSnow(item, 5 + Math.floor(Math.random() * 4));
-            }
-
-            if (near) {
-              if (now - item.lastSpawn > 170) {
-                item.lastSpawn = now;
-                spawnPileSnow(item, 1 + Math.floor(Math.random() * 2));
-              }
-            } else if (now > item.nextIdle) {
-              spawnPileSnow(item, 1);
-              item.nextIdle = now + rand(2400, 6500);
-            }
-          }
-        }
-
-        function buildFlakes() {
-          const count = Math.min(150, Math.max(45, Math.round((width * height) / 16000)));
-          flakes = Array.from({ length: count }, () => makeFlake());
-        }
-
-        function drawFlake(flake) {
-          const alpha = flake.burst
-            ? flake.alpha * Math.max(0, Math.min(1, flake.life))
-            : flake.alpha;
-          ctx.beginPath();
-          ctx.fillStyle = `rgba(244, 250, 255, ${alpha})`;
-          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        function sizeCanvas() {
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          width = window.innerWidth;
-          height = window.innerHeight;
-          canvas.width = Math.floor(width * dpr);
-          canvas.height = Math.floor(height * dpr);
-          canvas.style.width = `${width}px`;
-          canvas.style.height = `${height}px`;
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          buildFlakes();
-          refreshPileRects();
-          if (reduceMotion) {
-            ctx.clearRect(0, 0, width, height);
-            flakes.forEach(drawFlake);
-          }
-        }
-
-        function update() {
-          time += 0.016;
-          ctx.clearRect(0, 0, width, height);
-          updatePiles(performance.now());
-
-          for (let i = flakes.length - 1; i >= 0; i -= 1) {
-            const flake = flakes[i];
-            flake.phase += 0.01;
-            flake.x += flake.vx + Math.sin(time * flake.sway + flake.phase) * 0.35;
-            flake.y += flake.vy;
-
-            if (pointer.active && !flake.pile) {
-              const dx = flake.x - pointer.x;
-              const dy = flake.y - pointer.y;
-              const dist = Math.hypot(dx, dy);
-              const radius = 120;
-              if (dist > 0.01 && dist < radius) {
-                const push = (radius - dist) / radius;
-                flake.x += (dx / dist) * push * 2.4;
-                flake.y += (dy / dist) * push * 2.4;
-              }
-            }
-
-            if (flake.burst) {
-              flake.vx *= 0.985;
-              flake.vy = flake.vy * 0.985 + 0.04;
-              flake.life -= 0.012;
-              if (flake.life <= 0) {
-                flakes.splice(i, 1);
-                continue;
-              }
-            }
-
-            if (flake.pile) {
-              if (flake.y > height + 12 || flake.x < -24 || flake.x > width + 24) {
-                flakes.splice(i, 1);
-                continue;
-              }
-            } else {
-              if (flake.y > height + 8) {
-                flake.y = -8;
-                flake.x = Math.random() * width;
-              }
-              if (flake.x < -8) flake.x = width + 8;
-              if (flake.x > width + 8) flake.x = -8;
-            }
-
-            drawFlake(flake);
+            const string = document.createElement("div");
+            string.className = "curtain-string";
+            const bauble = makeBauble(size, palette, "curtain-bauble");
+            drop.appendChild(string);
+            drop.appendChild(bauble);
+            curtain.appendChild(drop);
+            drops.push({
+              el: drop,
+              speed: rand(0.6, 1.3),
+              phase: rand(0, Math.PI * 2),
+              baseAngle: rand(-1.5, 1.5),
+              swing: rand(2.2, 4.2)
+            });
           }
 
-          requestAnimationFrame(update);
+          if (reduceMotion) setStaticCurtain();
         }
 
-        function addBurst(x, y) {
-          for (let i = 0; i < 12; i += 1) {
-            flakes.push(makeFlake(x, y, true));
-          }
-          if (flakes.length > 240) {
-            flakes.splice(0, flakes.length - 240);
-          }
-        }
-
-        createSnowPiles();
-        window.addEventListener("resize", sizeCanvas);
-        window.addEventListener("scroll", refreshPileRects, { passive: true });
-
-        if (!reduceMotion) {
-          window.addEventListener("pointermove", (event) => {
-            pointer.x = event.clientX;
-            pointer.y = event.clientY;
-            pointer.active = true;
-          });
-          window.addEventListener("pointerleave", () => {
-            pointer.active = false;
-            pointer.x = -9999;
-            pointer.y = -9999;
-          });
-          window.addEventListener("pointerup", () => {
-            pointer.active = false;
-            pointer.x = -9999;
-            pointer.y = -9999;
-          });
-          window.addEventListener("pointercancel", () => {
-            pointer.active = false;
-            pointer.x = -9999;
-            pointer.y = -9999;
-          });
-          window.addEventListener("pointerdown", (event) => {
-            pointer.x = event.clientX;
-            pointer.y = event.clientY;
-            pointer.active = true;
-            addBurst(event.clientX, event.clientY);
+        function setStaticCurtain() {
+          curtain.style.transform = "translate3d(0, 0, 0)";
+          drops.forEach((drop) => {
+            drop.el.style.transform = `rotate(${drop.baseAngle.toFixed(2)}deg)`;
           });
         }
 
-        sizeCanvas();
+        function animateCurtain(now) {
+          const time = now / 1000;
+          const progress = Math.min(1, scrollY / 700);
+          const drift = Math.sin(time * 0.25) * 4 + Math.sin(scrollY * 0.0035) * (8 + progress * 26);
+          curtain.style.transform = `translate3d(${drift.toFixed(2)}px, 0, 0)`;
 
-        if (!reduceMotion) {
-          requestAnimationFrame(update);
+          drops.forEach((drop) => {
+            const angle = drop.baseAngle + Math.sin(time * drop.speed + drop.phase) * (drop.swing + progress * 9);
+            drop.el.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+          });
+
+          frameId = requestAnimationFrame(animateCurtain);
         }
+
+        window.addEventListener("scroll", () => {
+          scrollY = window.scrollY;
+        }, { passive: true });
+
+        let resizeTimer = 0;
+        window.addEventListener("resize", () => {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(() => {
+            cancelAnimationFrame(frameId);
+            buildCurtain();
+            if (!reduceMotion) frameId = requestAnimationFrame(animateCurtain);
+          }, 160);
+        });
+
+        buildCurtain();
+        if (!reduceMotion) frameId = requestAnimationFrame(animateCurtain);
       })();
     </script>
   </body>
