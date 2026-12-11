@@ -185,7 +185,8 @@
       <section aria-labelledby="links">
         <h2 id="links">Find me</h2>
         <p>
-          The best way to reach me is on GitHub, issues, pull requests and random ideas all welcome.
+          The best way to reach me is on GitHub, though email works too. Issues, pull requests and
+          random ideas are all welcome.
         </p>
         <ul class="links">
           <li>
@@ -196,15 +197,15 @@
               github.com/alolaxd
             </a>
           </li>
+          <li>
+            <a href="mailto:alolaxd@proton.me">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4Zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1H2Zm13 2.383-6.5 3.9a1 1 0 0 1-1 0L1 5.383V12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5.383Z" />
+              </svg>
+              alolaxd@proton.me
+            </a>
+          </li>
         </ul>
-      </section>
-
-      <section aria-labelledby="contact">
-        <h2 id="contact">Contact me</h2>
-        <p>
-          Want to talk about a project, or just say hi? Email me at
-          <a href="mailto:alolaxd@proton.me">alolaxd@proton.me</a>.
-        </p>
       </section>
 
       <footer>
@@ -313,52 +314,101 @@
             );
           });
 
-          drawSnow(dt, time);
           frameId = requestAnimationFrame(animateCurtain);
         }
 
         const snow = document.getElementById("snow");
         const snowCtx = snow.getContext("2d");
-        let snowFlakes = [];
+        const pointer = { x: -9999, y: -9999, active: false };
+        let flakes = [];
         let snowWidth = 0;
         let snowHeight = 0;
-        let snowDpr = 1;
+        let snowTime = 0;
 
-        function makeFlake(initial) {
+        function makeFlake(x, y, burst = false) {
           return {
-            x: Math.random() * snowWidth,
-            y: initial ? Math.random() * snowHeight : -8,
-            r: rand(0.8, 2.8),
-            speed: rand(10, 34),
-            sway: rand(4, 12),
-            swaySpeed: rand(0.4, 1.1),
+            x: x ?? Math.random() * snowWidth,
+            y: y ?? Math.random() * snowHeight,
+            r: burst ? rand(1, 2.6) : rand(0.7, 2.3),
+            vx: burst ? rand(-2.6, 2.6) : rand(-0.18, 0.18),
+            vy: burst ? rand(-2.6, 1.2) : rand(0.25, 1.15),
+            sway: rand(0.2, 0.7),
             phase: rand(0, Math.PI * 2),
-            opacity: rand(0.2, 0.78)
+            alpha: rand(0.35, 0.9),
+            burst,
+            life: 1
           };
         }
 
-        function resizeSnow() {
-          snowDpr = Math.min(window.devicePixelRatio || 1, 2);
-          snowWidth = window.innerWidth;
-          snowHeight = window.innerHeight;
-          snow.width = Math.floor(snowWidth * snowDpr);
-          snow.height = Math.floor(snowHeight * snowDpr);
-          snowCtx.setTransform(snowDpr, 0, 0, snowDpr, 0, 0);
-          const count = Math.round(Math.min(120, Math.max(45, (snowWidth * snowHeight) / 18000)));
-          snowFlakes = [];
-          for (let i = 0; i < count; i += 1) {
-            snowFlakes.push(makeFlake(true));
-          }
-          drawSnow(0, 0);
+        function buildFlakes() {
+          const count = Math.min(150, Math.max(45, Math.round((snowWidth * snowHeight) / 16000)));
+          flakes = Array.from({ length: count }, () => makeFlake());
         }
 
-        function drawSnow(dt, time) {
-          if (!snowCtx) return;
+        function drawFlake(flake) {
+          const alpha = flake.burst ? flake.alpha * Math.max(0, Math.min(1, flake.life)) : flake.alpha;
+          snowCtx.beginPath();
+          snowCtx.fillStyle = `rgba(244, 250, 255, ${alpha})`;
+          snowCtx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+          snowCtx.fill();
+        }
+
+        function sizeSnowCanvas() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          snowWidth = window.innerWidth;
+          snowHeight = window.innerHeight;
+          snow.width = Math.floor(snowWidth * dpr);
+          snow.height = Math.floor(snowHeight * dpr);
+          snow.style.width = `${snowWidth}px`;
+          snow.style.height = `${snowHeight}px`;
+          snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          buildFlakes();
+          if (reduceMotion) {
+            snowCtx.clearRect(0, 0, snowWidth, snowHeight);
+            flakes.forEach(drawFlake);
+          }
+        }
+
+        function addBurst(x, y) {
+          for (let i = 0; i < 12; i += 1) {
+            flakes.push(makeFlake(x, y, true));
+          }
+          if (flakes.length > 240) {
+            flakes.splice(0, flakes.length - 240);
+          }
+        }
+
+        function updateSnow() {
+          snowTime += 0.016;
           snowCtx.clearRect(0, 0, snowWidth, snowHeight);
-          snowFlakes.forEach((flake) => {
-            if (!reduceMotion) {
-              flake.y += flake.speed * dt;
-              flake.x += Math.sin(time * flake.swaySpeed + flake.phase) * flake.sway * dt;
+
+          for (let i = flakes.length - 1; i >= 0; i -= 1) {
+            const flake = flakes[i];
+            flake.phase += 0.01;
+            flake.x += flake.vx + Math.sin(snowTime * flake.sway + flake.phase) * 0.35;
+            flake.y += flake.vy;
+
+            if (pointer.active) {
+              const dx = flake.x - pointer.x;
+              const dy = flake.y - pointer.y;
+              const dist = Math.hypot(dx, dy);
+              const radius = 120;
+              if (dist > 0.01 && dist < radius) {
+                const push = (radius - dist) / radius;
+                flake.x += (dx / dist) * push * 2.4;
+                flake.y += (dy / dist) * push * 2.4;
+              }
+            }
+
+            if (flake.burst) {
+              flake.vx *= 0.985;
+              flake.vy = flake.vy * 0.985 + 0.04;
+              flake.life -= 0.012;
+              if (flake.life <= 0) {
+                flakes.splice(i, 1);
+                continue;
+              }
+            } else {
               if (flake.y > snowHeight + 8) {
                 flake.y = -8;
                 flake.x = Math.random() * snowWidth;
@@ -366,11 +416,17 @@
               if (flake.x < -8) flake.x = snowWidth + 8;
               if (flake.x > snowWidth + 8) flake.x = -8;
             }
-            snowCtx.beginPath();
-            snowCtx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
-            snowCtx.fillStyle = `rgba(234, 245, 238, ${flake.opacity})`;
-            snowCtx.fill();
-          });
+
+            drawFlake(flake);
+          }
+
+          requestAnimationFrame(updateSnow);
+        }
+
+        function resetPointer() {
+          pointer.active = false;
+          pointer.x = -9999;
+          pointer.y = -9999;
         }
 
         window.addEventListener("scroll", () => {
@@ -383,17 +439,31 @@
           resizeTimer = window.setTimeout(() => {
             cancelAnimationFrame(frameId);
             lastFrame = 0;
-            resizeSnow();
+            sizeSnowCanvas();
             buildCurtain();
             if (!reduceMotion) frameId = requestAnimationFrame(animateCurtain);
           }, 160);
         });
 
-        resizeSnow();
+        sizeSnowCanvas();
         buildCurtain();
-        if (reduceMotion) {
-          drawSnow(0, 0);
-        } else {
+        if (!reduceMotion) {
+          window.addEventListener("pointermove", (event) => {
+            pointer.x = event.clientX;
+            pointer.y = event.clientY;
+            pointer.active = true;
+          });
+          window.addEventListener("pointerleave", resetPointer);
+          window.addEventListener("pointerup", resetPointer);
+          window.addEventListener("pointercancel", resetPointer);
+          window.addEventListener("pointerdown", (event) => {
+            pointer.x = event.clientX;
+            pointer.y = event.clientY;
+            pointer.active = true;
+            addBurst(event.clientX, event.clientY);
+          });
+
+          requestAnimationFrame(updateSnow);
           frameId = requestAnimationFrame(animateCurtain);
         }
       })();
