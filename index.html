@@ -29,6 +29,7 @@
   </head>
 
   <body>
+    <canvas id="snow" aria-hidden="true"></canvas>
     <div id="ornament-curtain" class="ornament-curtain" aria-hidden="true"></div>
     <main>
       <header class="banner">
@@ -78,7 +79,7 @@
       <section aria-labelledby="skills">
         <h2 id="skills">What I know</h2>
         <ul class="skills">
-          <li class="skill" data-ornaments="3">
+          <li class="skill">
             <div class="skill-head"><span class="skill-name">Python</span><span class="skill-level">everyday driver</span></div>
             <div class="bar" role="img" aria-label="Python: everyday driver"><span style="--level: 90%"></span></div>
           </li>
@@ -86,7 +87,7 @@
             <div class="skill-head"><span class="skill-name">JavaScript</span><span class="skill-level">web work</span></div>
             <div class="bar" role="img" aria-label="JavaScript: web work"><span style="--level: 75%"></span></div>
           </li>
-          <li class="skill" data-ornaments="1">
+          <li class="skill">
             <div class="skill-head"><span class="skill-name">Node.js</span><span class="skill-level">small services</span></div>
             <div class="bar" role="img" aria-label="Node.js: small services"><span style="--level: 70%"></span></div>
           </li>
@@ -94,7 +95,7 @@
             <div class="skill-head"><span class="skill-name">C</span><span class="skill-level">comfortable</span></div>
             <div class="bar" role="img" aria-label="C: comfortable"><span style="--level: 70%"></span></div>
           </li>
-          <li class="skill" data-ornaments="2">
+          <li class="skill">
             <div class="skill-head"><span class="skill-name">TypeScript</span><span class="skill-level">typed web</span></div>
             <div class="bar" role="img" aria-label="TypeScript: typed web"><span style="--level: 65%"></span></div>
           </li>
@@ -102,11 +103,11 @@
             <div class="skill-head"><span class="skill-name">React</span><span class="skill-level">UI work</span></div>
             <div class="bar" role="img" aria-label="React: UI work"><span style="--level: 65%"></span></div>
           </li>
-          <li class="skill" data-ornaments="3">
+          <li class="skill">
             <div class="skill-head"><span class="skill-name">Metal</span><span class="skill-level">GPU work</span></div>
             <div class="bar" role="img" aria-label="Metal: GPU work"><span style="--level: 65%"></span></div>
           </li>
-          <li class="skill" data-ornaments="1">
+          <li class="skill">
             <div class="skill-head"><span class="skill-name">Firebase</span><span class="skill-level">quick backends</span></div>
             <div class="bar" role="img" aria-label="Firebase: quick backends"><span style="--level: 60%"></span></div>
           </li>
@@ -114,7 +115,7 @@
             <div class="skill-head"><span class="skill-name">HTML</span><span class="skill-level">this website lol</span></div>
             <div class="bar" role="img" aria-label="HTML: this website lol"><span style="--level: 80%"></span></div>
           </li>
-          <li class="skill" data-ornaments="2">
+          <li class="skill">
             <div class="skill-head"><span class="skill-name">Objective-C</span><span class="skill-level">apple runtime</span></div>
             <div class="bar" role="img" aria-label="Objective-C: apple runtime"><span style="--level: 50%"></span></div>
           </li>
@@ -128,7 +129,7 @@
       <section aria-labelledby="projects">
         <h2 id="projects">Projects</h2>
         <div class="projects">
-          <article class="card card-featured" data-ornaments="3">
+          <article class="card card-featured">
             <div class="card-top">
               <h3>pwnsh</h3>
               <span class="stars" aria-label="23 GitHub stars">★ 23</span>
@@ -162,7 +163,7 @@
             </a>
           </article>
 
-          <article class="card" data-ornaments="1">
+          <article class="card">
             <div class="card-top">
               <h3>iTux</h3>
               <span class="stars" aria-label="0 GitHub stars">★ 0</span>
@@ -198,6 +199,14 @@
         </ul>
       </section>
 
+      <section aria-labelledby="contact">
+        <h2 id="contact">Contact me</h2>
+        <p>
+          Want to talk about a project, or just say hi? Email me at
+          <a href="mailto:alolaxd@proton.me">alolaxd@proton.me</a>.
+        </p>
+      </section>
+
       <footer>
         <p>
           Built with <span class="heart">&#10084;</span> and too much coffee. Subdomain kindly
@@ -222,9 +231,9 @@
           { color: "#e85d9e", light: "#ffc2dd", dark: "#6e173f" }
         ];
 
-        function makeBauble(size, palette, className) {
+        function makeBauble(size, palette) {
           const bauble = document.createElement("div");
-          bauble.className = `bauble ${className}`;
+          bauble.className = "bauble curtain-bauble";
           bauble.setAttribute("aria-hidden", "true");
           bauble.style.setProperty("--bauble-size", `${size.toFixed(1)}px`);
           bauble.style.setProperty("--bauble-color", palette.color);
@@ -233,37 +242,11 @@
           return bauble;
         }
 
-        function createCluster(host) {
-          const count = Number(host.dataset.ornaments) || 0;
-          if (count < 1) return;
-          host.classList.add("ornament-host");
-          const cluster = document.createElement("div");
-          cluster.className = "ornament-cluster";
-          cluster.setAttribute("aria-hidden", "true");
-          const slots = count === 1 ? [50] : count === 2 ? [38, 64] : [24, 50, 76];
-          const hero = Math.floor(Math.random() * count);
-
-          slots.forEach((slot, i) => {
-            const size = i === hero ? rand(28, 34) : rand(17, 24);
-            const x = slot + rand(-6, 6);
-            const palette = colors[Math.floor(Math.random() * colors.length)];
-            const bauble = makeBauble(size, palette, "cluster-ornament");
-            bauble.style.left = `calc(${x.toFixed(2)}% - ${(size / 2).toFixed(1)}px)`;
-            bauble.style.setProperty("--ornament-bottom", `${rand(0, 4).toFixed(1)}px`);
-            bauble.style.setProperty("--rock-duration", `${rand(3.2, 5.8).toFixed(2)}s`);
-            bauble.style.setProperty("--rock-delay", `${rand(-4, 0).toFixed(2)}s`);
-            cluster.appendChild(bauble);
-          });
-
-          host.appendChild(cluster);
-        }
-
-        document.querySelectorAll("[data-ornaments]").forEach(createCluster);
-
         const curtain = document.getElementById("ornament-curtain");
         let drops = [];
         let scrollY = window.scrollY;
         let frameId = 0;
+        let lastFrame = 0;
 
         function buildCurtain() {
           curtain.querySelectorAll(".curtain-drop").forEach((drop) => drop.remove());
@@ -271,32 +254,36 @@
           const curtainWidth = curtain.clientWidth;
           const curtainHeight = curtain.clientHeight;
           const count = Math.max(14, Math.min(30, Math.round(curtainWidth / 62)));
-          const maxString = Math.max(26, curtainHeight - 44);
-          const minString = Math.max(18, maxString * 0.36);
+          const maxSwing = 28;
+          const maxString = Math.max(52, curtainHeight - 34 - maxSwing - 10);
+          const minString = Math.max(38, maxString * 0.5);
 
           for (let i = 0; i < count; i += 1) {
             const x = ((i + 0.5) / count) * 100 + rand(-1.8, 1.8);
-            const size = rand(14, 31);
+            const size = rand(16, 32);
             const stringLength = rand(minString, maxString);
             const palette = colors[Math.floor(Math.random() * colors.length)];
             const drop = document.createElement("div");
             drop.className = "curtain-drop";
             drop.style.left = `${x.toFixed(2)}%`;
-            drop.style.height = `${(stringLength + size).toFixed(1)}px`;
+            drop.style.setProperty("--string-length", `${stringLength.toFixed(1)}px`);
+            drop.style.setProperty("--string-scale", "1");
+            drop.style.setProperty("--dangle", "0px");
             drop.style.setProperty("--bauble-size", `${size.toFixed(1)}px`);
 
             const string = document.createElement("div");
             string.className = "curtain-string";
-            const bauble = makeBauble(size, palette, "curtain-bauble");
+            const bauble = makeBauble(size, palette);
             drop.appendChild(string);
             drop.appendChild(bauble);
             curtain.appendChild(drop);
             drops.push({
               el: drop,
-              speed: rand(0.6, 1.3),
+              stringLength,
+              speed: rand(0.45, 1.05),
               phase: rand(0, Math.PI * 2),
-              baseAngle: rand(-1.5, 1.5),
-              swing: rand(2.2, 4.2)
+              idle: rand(3, 7),
+              extra: rand(10, 20)
             });
           }
 
@@ -304,24 +291,86 @@
         }
 
         function setStaticCurtain() {
-          curtain.style.transform = "translate3d(0, 0, 0)";
           drops.forEach((drop) => {
-            drop.el.style.transform = `rotate(${drop.baseAngle.toFixed(2)}deg)`;
+            drop.el.style.setProperty("--dangle", "0px");
+            drop.el.style.setProperty("--string-scale", "1");
           });
         }
 
         function animateCurtain(now) {
           const time = now / 1000;
-          const progress = Math.min(1, scrollY / 700);
-          const drift = Math.sin(time * 0.25) * 4 + Math.sin(scrollY * 0.0035) * (8 + progress * 26);
-          curtain.style.transform = `translate3d(${drift.toFixed(2)}px, 0, 0)`;
+          const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0.016;
+          lastFrame = now;
+          const progress = Math.min(1, scrollY / 650);
 
           drops.forEach((drop) => {
-            const angle = drop.baseAngle + Math.sin(time * drop.speed + drop.phase) * (drop.swing + progress * 9);
-            drop.el.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+            const amplitude = drop.idle + progress * drop.extra;
+            const dangle = Math.sin(time * drop.speed + drop.phase) * amplitude;
+            drop.el.style.setProperty("--dangle", `${dangle.toFixed(2)}px`);
+            drop.el.style.setProperty(
+              "--string-scale",
+              ((drop.stringLength + dangle) / drop.stringLength).toFixed(4)
+            );
           });
 
+          drawSnow(dt, time);
           frameId = requestAnimationFrame(animateCurtain);
+        }
+
+        const snow = document.getElementById("snow");
+        const snowCtx = snow.getContext("2d");
+        let snowFlakes = [];
+        let snowWidth = 0;
+        let snowHeight = 0;
+        let snowDpr = 1;
+
+        function makeFlake(initial) {
+          return {
+            x: Math.random() * snowWidth,
+            y: initial ? Math.random() * snowHeight : -8,
+            r: rand(0.8, 2.8),
+            speed: rand(10, 34),
+            sway: rand(4, 12),
+            swaySpeed: rand(0.4, 1.1),
+            phase: rand(0, Math.PI * 2),
+            opacity: rand(0.2, 0.78)
+          };
+        }
+
+        function resizeSnow() {
+          snowDpr = Math.min(window.devicePixelRatio || 1, 2);
+          snowWidth = window.innerWidth;
+          snowHeight = window.innerHeight;
+          snow.width = Math.floor(snowWidth * snowDpr);
+          snow.height = Math.floor(snowHeight * snowDpr);
+          snowCtx.setTransform(snowDpr, 0, 0, snowDpr, 0, 0);
+          const count = Math.round(Math.min(120, Math.max(45, (snowWidth * snowHeight) / 18000)));
+          snowFlakes = [];
+          for (let i = 0; i < count; i += 1) {
+            snowFlakes.push(makeFlake(true));
+          }
+          drawSnow(0, 0);
+        }
+
+        function drawSnow(dt, time) {
+          if (!snowCtx) return;
+          snowCtx.clearRect(0, 0, snowWidth, snowHeight);
+          snowFlakes.forEach((flake) => {
+            if (!reduceMotion) {
+              flake.y += flake.speed * dt;
+              flake.x += Math.sin(time * flake.swaySpeed + flake.phase) * flake.sway * dt;
+              if (flake.y > snowHeight + 8) {
+                flake.y = -8;
+                flake.x = Math.random() * snowWidth;
+              }
+              if (flake.x < -8) flake.x = snowWidth + 8;
+              if (flake.x > snowWidth + 8) flake.x = -8;
+            }
+            snowCtx.beginPath();
+            snowCtx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+            snowCtx.fillStyle = `rgba(234, 245, 238, ${flake.opacity})`;
+            snowCtx.fill();
+          });
         }
 
         window.addEventListener("scroll", () => {
@@ -333,13 +382,20 @@
           window.clearTimeout(resizeTimer);
           resizeTimer = window.setTimeout(() => {
             cancelAnimationFrame(frameId);
+            lastFrame = 0;
+            resizeSnow();
             buildCurtain();
             if (!reduceMotion) frameId = requestAnimationFrame(animateCurtain);
           }, 160);
         });
 
+        resizeSnow();
         buildCurtain();
-        if (!reduceMotion) frameId = requestAnimationFrame(animateCurtain);
+        if (reduceMotion) {
+          drawSnow(0, 0);
+        } else {
+          frameId = requestAnimationFrame(animateCurtain);
+        }
       })();
     </script>
   </body>

@@ -48,9 +48,18 @@ body {
   box-sizing: border-box;
 }
 
+#snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
 /* ornament curtain and hanging ornaments */
 :root {
-  --curtain-height: 122px;
+  --curtain-height: 180px;
 }
 
 .ornament-curtain {
@@ -61,7 +70,7 @@ body {
   height: var(--curtain-height);
   pointer-events: none;
   overflow: hidden;
-  z-index: 0;
+  z-index: 1;
   background: radial-gradient(ellipse at 50% 0%, rgba(255, 209, 102, 0.1), transparent 68%);
   will-change: transform;
 }
@@ -84,8 +93,7 @@ body {
   position: absolute;
   top: 0;
   width: 1px;
-  transform-origin: 50% 0;
-  will-change: transform;
+  height: 100%;
 }
 
 .curtain-string {
@@ -93,52 +101,21 @@ body {
   top: 0;
   left: 0;
   width: 1px;
-  height: calc(100% - var(--bauble-size) + 4px);
-  transform: translateX(-50%);
+  height: var(--string-length);
+  transform: translateX(-50%) scaleY(var(--string-scale, 1));
+  transform-origin: 50% 0;
   background: linear-gradient(180deg, rgba(255, 209, 102, 0.95), rgba(255, 209, 102, 0.18));
+  will-change: transform;
 }
 
 .curtain-bauble {
   position: absolute;
+  top: calc(var(--string-length) - 2px);
   left: 0;
-  bottom: 0;
   width: var(--bauble-size);
   height: var(--bauble-size);
-  transform: translateX(-50%);
-}
-
-/* ornaments resting on the top edge of cards */
-.ornament-host {
-  position: relative;
-}
-
-.ornament-cluster {
-  position: absolute;
-  left: 4%;
-  right: 4%;
-  bottom: calc(100% - 3px);
-  height: 52px;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.cluster-ornament {
-  position: absolute;
-  bottom: var(--ornament-bottom, 0);
-  width: var(--bauble-size);
-  height: var(--bauble-size);
-  transform-origin: 50% 100%;
-  animation: ornament-rock var(--rock-duration, 4s) ease-in-out infinite alternate;
-  animation-delay: var(--rock-delay, 0s);
-}
-
-@keyframes ornament-rock {
-  from {
-    transform: rotate(-2deg);
-  }
-  to {
-    transform: rotate(2deg);
-  }
+  transform: translate(-50%, var(--dangle, 0px));
+  will-change: transform;
 }
 
 /* shared ornament body */
@@ -202,7 +179,7 @@ body {
 
 main {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   padding: 2em;
   margin: 0 auto 1em;
   max-width: 900px;
@@ -337,7 +314,6 @@ a:focus-visible {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 0.85rem;
-  padding-top: 3rem;
 }
 .skill {
   min-height: 96px;
@@ -383,7 +359,6 @@ a:focus-visible {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 1rem;
-  padding-top: 2.5rem;
 }
 .card-featured {
   grid-column: 1 / -1;
@@ -487,7 +462,7 @@ footer p {
 
 @media (max-width: 716px) {
   :root {
-    --curtain-height: 100px;
+    --curtain-height: 150px;
   }
   body {
     padding: calc(var(--curtain-height) + 8px) 0 0;
