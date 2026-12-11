@@ -7,7 +7,7 @@
 
     <title>alolaxd, Some sort of developer and student</title>
     <meta name="description" content="Personal site of alolaxd, Python, C, web development and GPU work. Projects, skills and links." />
-    <meta name="theme-color" content="#1e1e2e" />
+    <meta name="theme-color" content="#0d1f19" />
 
     <meta itemprop="name" content="alolaxd" />
     <meta itemprop="description" content="Personal site of alolaxd, Python, C, web development and GPU work." />
@@ -29,6 +29,7 @@
   </head>
 
   <body>
+    <canvas id="snow" aria-hidden="true"></canvas>
     <main>
       <header class="banner">
         <a class="avatar-link" href="https://github.com/alolaxd" target="_blank" rel="noopener noreferrer" aria-label="GitHub profile of alolaxd">
@@ -130,7 +131,7 @@
           <article class="card card-featured">
             <div class="card-top">
               <h3>pwnsh</h3>
-              <span class="stars" aria-label="17 GitHub stars">★ 17</span>
+              <span class="stars" aria-label="23 GitHub stars">★ 23</span>
             </div>
             <p>
               A jailed iOS terminal with elevated filesystem access, 50+ commands, SSH and a
@@ -208,6 +209,143 @@
 
     <script>
       document.getElementById("year").textContent = new Date().getFullYear();
+
+      (() => {
+        const canvas = document.getElementById("snow");
+        const ctx = canvas.getContext("2d");
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let width = 0;
+        let height = 0;
+        let flakes = [];
+        let time = 0;
+        const pointer = { x: -9999, y: -9999, active: false };
+        const rand = (min, max) => min + Math.random() * (max - min);
+
+        function makeFlake(x, y, burst = false) {
+          return {
+            x: x ?? Math.random() * width,
+            y: y ?? Math.random() * height,
+            r: burst ? rand(1, 2.6) : rand(0.7, 2.3),
+            vx: burst ? rand(-2.6, 2.6) : rand(-0.18, 0.18),
+            vy: burst ? rand(-2.6, 1.2) : rand(0.25, 1.15),
+            sway: rand(0.2, 0.7),
+            phase: rand(0, Math.PI * 2),
+            alpha: rand(0.35, 0.9),
+            burst,
+            life: 1
+          };
+        }
+
+        function buildFlakes() {
+          const count = Math.min(150, Math.max(45, Math.round((width * height) / 16000)));
+          flakes = Array.from({ length: count }, () => makeFlake());
+        }
+
+        function drawFlake(flake) {
+          const alpha = flake.burst
+            ? flake.alpha * Math.max(0, Math.min(1, flake.life))
+            : flake.alpha;
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(244, 250, 255, ${alpha})`;
+          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        function sizeCanvas() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          width = window.innerWidth;
+          height = window.innerHeight;
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          canvas.style.width = `${width}px`;
+          canvas.style.height = `${height}px`;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          buildFlakes();
+          if (reduceMotion) {
+            ctx.clearRect(0, 0, width, height);
+            flakes.forEach(drawFlake);
+          }
+        }
+
+        function update() {
+          time += 0.016;
+          ctx.clearRect(0, 0, width, height);
+
+          for (let i = flakes.length - 1; i >= 0; i -= 1) {
+            const flake = flakes[i];
+            flake.phase += 0.01;
+            flake.x += flake.vx + Math.sin(time * flake.sway + flake.phase) * 0.35;
+            flake.y += flake.vy;
+
+            if (pointer.active) {
+              const dx = flake.x - pointer.x;
+              const dy = flake.y - pointer.y;
+              const dist = Math.hypot(dx, dy);
+              const radius = 120;
+              if (dist > 0.01 && dist < radius) {
+                const push = (radius - dist) / radius;
+                flake.x += (dx / dist) * push * 2.4;
+                flake.y += (dy / dist) * push * 2.4;
+              }
+            }
+
+            if (flake.burst) {
+              flake.vx *= 0.985;
+              flake.vy = flake.vy * 0.985 + 0.04;
+              flake.life -= 0.012;
+              if (flake.life <= 0) {
+                flakes.splice(i, 1);
+                continue;
+              }
+            }
+
+            if (flake.y > height + 8) {
+              flake.y = -8;
+              flake.x = Math.random() * width;
+            }
+            if (flake.x < -8) flake.x = width + 8;
+            if (flake.x > width + 8) flake.x = -8;
+
+            drawFlake(flake);
+          }
+
+          requestAnimationFrame(update);
+        }
+
+        function addBurst(x, y) {
+          for (let i = 0; i < 12; i += 1) {
+            flakes.push(makeFlake(x, y, true));
+          }
+          if (flakes.length > 240) {
+            flakes.splice(0, flakes.length - 240);
+          }
+        }
+
+        window.addEventListener("resize", sizeCanvas);
+
+        if (!reduceMotion) {
+          window.addEventListener("pointermove", (event) => {
+            pointer.x = event.clientX;
+            pointer.y = event.clientY;
+            pointer.active = true;
+          });
+          window.addEventListener("pointerleave", () => {
+            pointer.active = false;
+          });
+          window.addEventListener("pointerdown", (event) => {
+            pointer.x = event.clientX;
+            pointer.y = event.clientY;
+            pointer.active = true;
+            addBurst(event.clientX, event.clientY);
+          });
+        }
+
+        sizeCanvas();
+
+        if (!reduceMotion) {
+          requestAnimationFrame(update);
+        }
+      })();
     </script>
   </body>
 </html>
