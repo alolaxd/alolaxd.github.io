@@ -60,7 +60,8 @@
 
   function inlineMarkdown(text) {
     const codes = [];
-    let html = escapeHtml(text);
+    const withBreaks = String(text ?? "").split("\n").join("\u0000BR\u0000");
+    let html = escapeHtml(withBreaks);
 
     html = html.replace(/`([^`]+)`/g, (_, code) => {
       codes.push(`<code>${code}</code>`);
@@ -77,7 +78,9 @@
     html = html.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
     html = html.replace(/~~([^~]+)~~/g, "<del>$1</del>");
 
-    return html.replace(/\u0000CODE(\d+)\u0000/g, (_, index) => codes[Number(index)] ?? "");
+    return html
+      .replace(/\u0000CODE(\d+)\u0000/g, (_, index) => codes[Number(index)] ?? "")
+      .replace(/\u0000BR\u0000/g, "<br>");
   }
 
   function renderProse(text) {
@@ -89,7 +92,7 @@
 
     const flushParagraph = () => {
       if (!paragraph.length) return;
-      output.push(`<p>${inlineMarkdown(paragraph.join("<br>"))}</p>`);
+      output.push(`<p>${inlineMarkdown(paragraph.join("\n"))}</p>`);
       paragraph = [];
     };
     const flushList = () => {
