@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "date" : "2026-12-16",
+    "description" : "This is where I will make posts about myself/stuff i'm doing",
+    "draft" : false,
+    "file" : "welcome-to-the-blog.md",
+    "slug" : "welcome-to-the-blog",
+    "tags" : [
+
+    ],
+    "title" : "Welcome to the blog!"
+  }
+]
