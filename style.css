@@ -523,6 +523,219 @@ footer p {
   color: var(--red);
 }
 
+/* Site navigation */
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--surface1);
+}
+
+.site-nav a {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--surface1);
+  border-radius: 999px;
+  background: rgba(27, 59, 46, 0.55);
+  color: var(--subtext);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-nav a:hover,
+.site-nav a:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.site-nav a[aria-current="page"] {
+  background: var(--accent);
+  color: var(--base);
+  border-color: var(--accent);
+}
+
+/* Blog */
+.blog-header {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+.blog-header h2 {
+  margin-top: 0.5rem;
+  border: 0;
+}
+.blog-header p {
+  border: 0;
+  padding: 0;
+  color: var(--subtext);
+}
+
+.blog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 1rem 0 1.25rem;
+}
+.blog-filters button {
+  font-family: "Ubuntu Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 0.75rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--surface1);
+  background: var(--mantle);
+  color: var(--subtext);
+  cursor: var(--tree-cursor);
+}
+.blog-filters button:hover,
+.blog-filters button.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.blog-year {
+  margin-top: 1.75rem;
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+.post-card {
+  padding: 1rem 1.1rem;
+  margin-bottom: 0.8rem;
+  background: var(--mantle);
+  border: 1px solid var(--surface1);
+  border-radius: 8px;
+}
+.post-card h3 {
+  margin: 0.25rem 0;
+  font-size: 1.2rem;
+}
+.post-card h3 a {
+  color: var(--text);
+}
+.post-card h3 a:hover {
+  color: var(--accent);
+}
+.post-card p {
+  border: 0;
+  padding: 0;
+  margin: 0.35rem 0 0.6rem;
+  color: var(--subtext);
+  font-size: 0.94rem;
+}
+.post-card .post-meta {
+  font-size: 0.76rem;
+}
+.post-meta,
+.post-card time {
+  font-family: "Ubuntu Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--subtext);
+}
+
+.blog-empty,
+.blog-error {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--subtext);
+  font-style: italic;
+  border: 1px dashed var(--surface1);
+  border-radius: 8px;
+}
+.blog-error {
+  color: var(--accent-alt);
+  font-style: normal;
+}
+
+.post-back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+.post-header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--surface1);
+}
+.post-header h1 {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 2.1rem;
+  text-align: left;
+}
+.post-content {
+  margin-top: 1.5rem;
+  line-height: 1.7;
+}
+.post-content h1,
+.post-content h2,
+.post-content h3,
+.post-content h4 {
+  color: var(--accent);
+  margin: 1.6rem 0 0.5rem;
+  line-height: 1.25;
+}
+.post-content p {
+  padding: 0;
+  border: 0;
+}
+.post-content a {
+  color: var(--accent);
+}
+.post-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.post-content pre {
+  padding: 0.9rem 1rem;
+  margin: 1rem 0;
+  overflow-x: auto;
+  background: var(--crust);
+  border: 1px solid var(--surface1);
+  border-radius: 8px;
+}
+.post-content code {
+  font-family: "Ubuntu Mono", "SFMono-Regular", Consolas, monospace;
+  font-size: 0.9em;
+}
+.post-content :not(pre) > code {
+  padding: 0.1rem 0.35rem;
+  background: rgba(255, 209, 102, 0.12);
+  border-radius: 4px;
+}
+.post-content blockquote {
+  margin: 1rem 0;
+  padding: 0.5rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: rgba(255, 209, 102, 0.08);
+  color: var(--subtext);
+}
+.post-content hr {
+  border: 0;
+  border-top: 1px solid var(--surface1);
+  margin: 1.75rem 0;
+}
+.post-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--surface1);
+}
+.post-nav {
+  display: flex;
+  gap: 1rem;
+}
+
 @media (max-width: 716px) {
   :root {
     --curtain-height: 150px;
