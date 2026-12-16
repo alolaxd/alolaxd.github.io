@@ -354,6 +354,69 @@ a:focus-visible {
   background: linear-gradient(90deg, var(--accent), var(--accent-alt));
 }
 
+/* Swift special */
+.swift-love {
+  color: #b8b8c2;
+  letter-spacing: 0.02em;
+}
+
+.swift-bar-wrap {
+  position: relative;
+  padding: 8px 4px;
+}
+
+.bar.bar-swift {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: auto;
+  padding: 4px;
+  background: rgba(74, 54, 10, 0.55);
+  border: 1px solid rgba(255, 209, 102, 0.75);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(255, 226, 140, 0.2),
+    0 0 12px rgba(255, 196, 48, 0.45),
+    0 0 24px rgba(255, 166, 43, 0.2);
+}
+
+.bar.bar-swift .swift-fill {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a85a00 0%, #ffb020 18%, #ffe68a 45%, #ffd24a 60%, #ff9a2a 82%, #ffcc57 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 246, 196, 0.35);
+}
+
+.swift-sparkle {
+  position: absolute;
+  color: #ffe68a;
+  font-size: 0.85rem;
+  line-height: 1;
+  text-shadow: 0 0 6px rgba(255, 215, 90, 0.95), 0 0 14px rgba(255, 180, 50, 0.7);
+  pointer-events: none;
+}
+
+.swift-sparkle.sp1 { top: -4px; left: -2px; font-size: 0.95rem; }
+.swift-sparkle.sp2 { top: -6px; right: 10%; font-size: 0.72rem; color: #fff2b0; }
+.swift-sparkle.sp3 { bottom: -2px; right: -2px; font-size: 0.9rem; }
+.swift-sparkle.sp4 { bottom: -4px; left: 18%; font-size: 0.68rem; color: #fff6c9; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .swift-sparkle {
+    animation: swift-twinkle 1.8s ease-in-out infinite;
+  }
+  .swift-sparkle.sp2 { animation-delay: 0.35s; }
+  .swift-sparkle.sp3 { animation-delay: 0.8s; }
+  .swift-sparkle.sp4 { animation-delay: 1.15s; }
+}
+
+@keyframes swift-twinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.85) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.2) rotate(12deg); }
+}
+
 /* Projects */
 .projects {
   display: grid;
