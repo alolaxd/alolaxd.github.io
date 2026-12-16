@@ -177,6 +177,182 @@
     return output.join("\n");
   }
 
+  const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const wordList = (words) => `\\b(?:${words.map(escapeRegExp).sort((a, b) => b.length - a.length).join("|")})\\b`;
+
+  const stringDouble = '"(?:\\\\.|[^"\\\\])*"';
+  const stringSingle = "'(?:\\\\.|[^'\\\\])*'";
+  const stringBacktick = '`(?:\\\\.|[^`\\\\])*`';
+  const stringTripleDouble = '"""[\\s\\S]*?"""';
+  const stringTripleSingle = "'''[\\s\\S]*?'''";
+  const commentSlash = '//.*|/\\*[\\s\\S]*?\\*/';
+  const commentHash = '#.*';
+  const numberPattern = '\\b(?:0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?)\\b';
+  const functionPattern = '\\b[A-Za-z_$][A-Za-z0-9_$]*(?=\\s*\\()';
+
+  const LANGUAGE_HIGHLIGHTS = {
+    python: {
+      comment: commentHash,
+      string: `${stringTripleDouble}|${stringTripleSingle}|${stringDouble}|${stringSingle}`,
+      number: numberPattern,
+      keyword: wordList([
+        "False", "None", "True", "and", "as", "assert", "async", "await", "break",
+        "case", "class", "continue", "def", "del", "elif", "else", "except", "finally",
+        "for", "from", "global", "if", "import", "in", "is", "lambda", "match",
+        "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"
+      ]),
+      builtin: wordList([
+        "print", "len", "range", "str", "int", "float", "bool", "list", "dict", "set",
+        "tuple", "open", "input", "super", "self", "enumerate", "zip", "sum", "min", "max"
+      ]),
+      function: functionPattern
+    },
+    swift: {
+      comment: commentSlash,
+      string: stringDouble,
+      number: numberPattern,
+      keyword: wordList([
+        "actor", "any", "as", "async", "await", "break", "case", "catch", "class",
+        "continue", "default", "defer", "deinit", "didSet", "do", "else", "enum",
+        "extension", "fallthrough", "false", "final", "for", "func", "guard", "if",
+        "import", "in", "init", "inout", "let", "nil", "private", "protected", "public",
+        "repeat", "return", "self", "some", "static", "struct", "subscript", "super",
+        "switch", "throw", "throws", "true", "try", "typealias", "var", "where",
+        "while", "willSet"
+      ]),
+      builtin: wordList([
+        "print", "debugPrint", "dump", "min", "max", "Int", "String", "Bool", "Double",
+        "Array", "Dictionary", "Set", "URL", "Data", "Date"
+      ]),
+      function: functionPattern
+    },
+    javascript: {
+      comment: commentSlash,
+      string: `${stringBacktick}|${stringDouble}|${stringSingle}`,
+      number: numberPattern,
+      keyword: wordList([
+        "async", "await", "break", "case", "catch", "class", "const", "continue",
+        "debugger", "default", "delete", "do", "else", "export", "extends", "false",
+        "finally", "for", "from", "function", "if", "import", "in", "instanceof", "let",
+        "new", "null", "of", "return", "static", "super", "switch", "this", "throw",
+        "true", "try", "typeof", "undefined", "var", "void", "while", "with", "yield"
+      ]),
+      builtin: wordList([
+        "console", "document", "window", "Math", "JSON", "Array", "Object", "String",
+        "Number", "Boolean", "Promise", "setTimeout", "setInterval", "fetch", "alert"
+      ]),
+      function: functionPattern
+    },
+    c: {
+      comment: commentSlash,
+      string: `${stringDouble}|${stringSingle}`,
+      number: numberPattern,
+      keyword: wordList([
+        "auto", "break", "case", "char", "const", "continue", "default", "do", "double",
+        "else", "enum", "extern", "float", "for", "goto", "if", "inline", "int", "long",
+        "register", "restrict", "return", "short", "signed", "sizeof", "static", "struct",
+        "switch", "typedef", "union", "unsigned", "void", "volatile", "while"
+      ]),
+      builtin: wordList(["printf", "fprintf", "malloc", "calloc", "realloc", "free", "memcpy", "strlen"]),
+      function: functionPattern
+    },
+    bash: {
+      comment: commentHash,
+      string: `${stringDouble}|${stringSingle}`,
+      number: numberPattern,
+      keyword: wordList([
+        "case", "cd", "do", "done", "echo", "elif", "else", "esac", "export", "fi",
+        "for", "function", "if", "in", "local", "return", "set", "then", "while"
+      ]),
+      builtin: wordList(["grep", "sed", "awk", "cat", "curl", "git", "make", "sudo"]),
+      function: functionPattern
+    },
+    json: {
+      string: stringDouble,
+      number: numberPattern,
+      keyword: wordList(["true", "false", "null"])
+    },
+    css: {
+      comment: '/\\*[\\s\\S]*?\\*/',
+      string: `${stringDouble}|${stringSingle}`,
+      number: numberPattern,
+      property: '[A-Za-z-]+(?=\\s*:)',
+      keyword: wordList(["important", "inherit", "initial", "none", "auto"]),
+      function: functionPattern
+    },
+    html: {
+      comment: '<!--[\\s\\S]*?-->',
+      tag: '</?[A-Za-z][A-Za-z0-9-]*',
+      attribute: '[A-Za-z-]+(?==)',
+      string: `${stringDouble}|${stringSingle}`,
+      number: numberPattern
+    },
+    sql: {
+      comment: `${commentSlash}|--.*`,
+      string: `${stringSingle}|${stringDouble}`,
+      number: numberPattern,
+      keyword: wordList([
+        "SELECT", "FROM", "WHERE", "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
+        "CREATE", "TABLE", "DROP", "ALTER", "JOIN", "ON", "GROUP", "ORDER", "BY", "LIMIT",
+        "AND", "OR", "NOT", "NULL", "AS", "DISTINCT", "HAVING", "ASC", "DESC"
+      ]),
+      function: functionPattern
+    }
+  };
+
+  LANGUAGE_HIGHLIGHTS.py = LANGUAGE_HIGHLIGHTS.python;
+  LANGUAGE_HIGHLIGHTS.js = LANGUAGE_HIGHLIGHTS.javascript;
+  LANGUAGE_HIGHLIGHTS.node = LANGUAGE_HIGHLIGHTS.javascript;
+  LANGUAGE_HIGHLIGHTS.ts = LANGUAGE_HIGHLIGHTS.javascript;
+  LANGUAGE_HIGHLIGHTS.typescript = LANGUAGE_HIGHLIGHTS.javascript;
+  LANGUAGE_HIGHLIGHTS.cpp = LANGUAGE_HIGHLIGHTS.c;
+  LANGUAGE_HIGHLIGHTS["c++"] = LANGUAGE_HIGHLIGHTS.c;
+  LANGUAGE_HIGHLIGHTS.objc = LANGUAGE_HIGHLIGHTS.c;
+  LANGUAGE_HIGHLIGHTS["objective-c"] = LANGUAGE_HIGHLIGHTS.c;
+  LANGUAGE_HIGHLIGHTS.sh = LANGUAGE_HIGHLIGHTS.bash;
+  LANGUAGE_HIGHLIGHTS.shell = LANGUAGE_HIGHLIGHTS.bash;
+  LANGUAGE_HIGHLIGHTS.zsh = LANGUAGE_HIGHLIGHTS.bash;
+  LANGUAGE_HIGHLIGHTS.xml = LANGUAGE_HIGHLIGHTS.html;
+
+  const HIGHLIGHT_ORDER = ["comment", "tag", "attribute", "string", "number", "keyword", "builtin", "property", "function"];
+  const GENERIC_HIGHLIGHT = {
+    comment: `${commentSlash}|${commentHash}`,
+    string: `${stringTripleDouble}|${stringTripleSingle}|${stringBacktick}|${stringDouble}|${stringSingle}`,
+    number: numberPattern,
+    keyword: wordList(["true", "false", "null", "nil", "None"]),
+    function: functionPattern
+  };
+
+  function highlightCode(code, rawLanguage) {
+    const language = String(rawLanguage || "").toLowerCase();
+    const config = LANGUAGE_HIGHLIGHTS[language] || GENERIC_HIGHLIGHT;
+    const sources = HIGHLIGHT_ORDER
+      .filter((name) => config[name])
+      .map((name) => `(?<${name}>${config[name]})`);
+
+    if (!sources.length) return escapeHtml(code);
+
+    const pattern = new RegExp(sources.join("|"), "gm");
+    let result = "";
+    let lastIndex = 0;
+    let match;
+
+    while ((match = pattern.exec(code)) !== null) {
+      if (match[0].length === 0) {
+        pattern.lastIndex += 1;
+        continue;
+      }
+      result += escapeHtml(code.slice(lastIndex, match.index));
+      const type = Object.keys(match.groups).find((name) => match.groups[name] !== undefined);
+      result += type
+        ? `<span class="tok-${type}">${escapeHtml(match[0])}</span>`
+        : escapeHtml(match[0]);
+      lastIndex = match.index + match[0].length;
+    }
+
+    return result + escapeHtml(code.slice(lastIndex));
+  }
+
   function renderMarkdown(markdown) {
     const normalized = String(markdown ?? "").replace(/\r\n/g, "\n");
     return normalized.split("```").map((chunk, index) => {
@@ -194,7 +370,7 @@
       }
 
       const cleanedCode = code.replace(/^\n|\n$/g, "");
-      return `<pre><code class="language-${escapeHtml(language)}">${escapeHtml(cleanedCode)}</code></pre>`;
+      return `<pre><code class="language-${escapeHtml(language)}">${highlightCode(cleanedCode, language)}</code></pre>`;
     }).join("\n");
   }
 

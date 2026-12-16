@@ -718,6 +718,33 @@ footer p {
   background: rgba(255, 209, 102, 0.12);
   border-radius: 4px;
 }
+.post-content .tok-comment {
+  color: #7f849c;
+  font-style: italic;
+}
+.post-content .tok-string {
+  color: #f9e2af;
+}
+.post-content .tok-number {
+  color: #fab387;
+}
+.post-content .tok-keyword {
+  color: #cba6f7;
+  font-weight: 700;
+}
+.post-content .tok-builtin {
+  color: #89b4fa;
+}
+.post-content .tok-function {
+  color: #89dceb;
+}
+.post-content .tok-tag {
+  color: #a6e3a1;
+}
+.post-content .tok-attribute,
+.post-content .tok-property {
+  color: #94e2d5;
+}
 .post-content blockquote {
   margin: 1rem 0;
   padding: 0.5rem 1rem;
