@@ -809,6 +809,11 @@ body.post-open {
   font-size: 0.9rem;
 }
 
+.reaction:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .reaction:hover,
 .reaction:focus-visible,
 .reaction[aria-pressed="true"] {

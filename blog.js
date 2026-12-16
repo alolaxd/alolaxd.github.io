@@ -3,6 +3,7 @@
   const params = new URLSearchParams(window.location.search);
   const INDEX_URL = "posts/index.json";
   const POSTS_DIR = "posts/";
+  const COUNT_API = "https://countapi.mileshilliard.com/api/v1";
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -263,35 +264,62 @@
         localStorage.setItem("alola-blog-votes", JSON.stringify(votes));
       }
     } catch {
-      // Voting still works for this view if storage is unavailable.
+      // The shared count still works if local storage is unavailable.
     }
   }
 
-  function voteState(slug) {
-    return loadVotes()[slug] || { likes: 0, dislikes: 0, mine: null };
+  function myVote(slug) {
+    return loadVotes()[slug]?.mine || null;
   }
 
-  function castVote(slug, choice) {
+  function saveMyVote(slug, mine) {
     const votes = loadVotes();
-    const state = voteState(slug);
-
-    if (state.mine === choice) {
-      if (choice === "like") state.likes -= 1;
-      if (choice === "dislike") state.dislikes -= 1;
-      state.mine = null;
-    } else {
-      if (state.mine === "like") state.likes -= 1;
-      if (state.mine === "dislike") state.dislikes -= 1;
-      if (choice === "like") state.likes += 1;
-      if (choice === "dislike") state.dislikes += 1;
-      state.mine = choice;
-    }
-
-    state.likes = Math.max(0, state.likes);
-    state.dislikes = Math.max(0, state.dislikes);
-    votes[slug] = state;
+    votes[slug] = { mine };
     saveVotes(votes);
-    return state;
+  }
+
+  function voteKey(slug, choice) {
+    return `alola-blog-${slug}-${choice === "like" ? "likes" : "dislikes"}`;
+  }
+
+  function countField(choice) {
+    return choice === "like" ? "likes" : "dislikes";
+  }
+
+  async function getCount(key) {
+    try {
+      const response = await fetch(`${COUNT_API}/get/${encodeURIComponent(key)}`, { cache: "no-store" });
+      if (!response.ok) return 0;
+      const data = await response.json();
+      return Math.max(0, Number(data.value) || 0);
+    } catch {
+      return 0;
+    }
+  }
+
+  async function fetchCounts(slug) {
+    const [likes, dislikes] = await Promise.all([
+      getCount(voteKey(slug, "like")),
+      getCount(voteKey(slug, "dislike"))
+    ]);
+    return { likes, dislikes };
+  }
+
+  async function hitCount(key) {
+    try {
+      await fetch(`${COUNT_API}/hit/${encodeURIComponent(key)}`, { cache: "no-store" });
+    } catch {
+      // Ignore network errors. The next load will retry.
+    }
+  }
+
+  async function setCount(key, value) {
+    try {
+      const safeValue = Math.max(0, value);
+      await fetch(`${COUNT_API}/set/${encodeURIComponent(key)}?value=${safeValue}`, { cache: "no-store" });
+    } catch {
+      // Ignore network errors. The next load will retry.
+    }
   }
 
   function setEmpty() {
@@ -347,25 +375,52 @@
     });
   }
 
-  function attachReactions() {
-    view.querySelectorAll(".post-reactions[data-slug]").forEach((container) => {
-      const slug = container.dataset.slug;
-      const buttons = container.querySelectorAll("button[data-vote]");
+  async function attachReactions() {
+    const containers = Array.from(view.querySelectorAll(".post-reactions[data-slug]"));
 
-      const paint = (state) => {
+    await Promise.all(containers.map(async (container) => {
+      const slug = container.dataset.slug;
+      const buttons = Array.from(container.querySelectorAll("button[data-vote]"));
+      buttons.forEach((button) => { button.disabled = true; });
+      let counts = await fetchCounts(slug);
+
+      const paint = () => {
+        const mine = myVote(slug);
         buttons.forEach((button) => {
           const choice = button.dataset.vote;
-          const count = choice === "like" ? state.likes : state.dislikes;
-          button.querySelector(".count").textContent = String(count);
-          button.setAttribute("aria-pressed", String(state.mine === choice));
+          button.querySelector(".count").textContent = String(counts[countField(choice)]);
+          button.setAttribute("aria-pressed", String(mine === choice));
         });
       };
 
-      paint(voteState(slug));
+      paint();
+      buttons.forEach((button) => { button.disabled = false; });
+
       buttons.forEach((button) => {
-        button.addEventListener("click", () => paint(castVote(slug, button.dataset.vote)));
+        button.addEventListener("click", async () => {
+          const choice = button.dataset.vote;
+          const previous = myVote(slug);
+
+          buttons.forEach((other) => { other.disabled = true; });
+          try {
+            if (previous === choice) {
+              await setCount(voteKey(slug, choice), counts[countField(choice)] - 1);
+              saveMyVote(slug, null);
+            } else {
+              if (previous) {
+                await setCount(voteKey(slug, previous), counts[countField(previous)] - 1);
+              }
+              await hitCount(voteKey(slug, choice));
+              saveMyVote(slug, choice);
+            }
+            counts = await fetchCounts(slug);
+          } finally {
+            buttons.forEach((other) => { other.disabled = false; });
+            paint();
+          }
+        });
       });
-    });
+    }));
   }
 
   function renderList(posts) {
