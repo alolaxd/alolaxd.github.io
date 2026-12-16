@@ -248,8 +248,55 @@
     return [...posts].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   }
 
+  function loadVotes() {
+    try {
+      if (typeof localStorage === "undefined") return {};
+      return JSON.parse(localStorage.getItem("alola-blog-votes") || "{}") || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function saveVotes(votes) {
+    try {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem("alola-blog-votes", JSON.stringify(votes));
+      }
+    } catch {
+      // Voting still works for this view if storage is unavailable.
+    }
+  }
+
+  function voteState(slug) {
+    return loadVotes()[slug] || { likes: 0, dislikes: 0, mine: null };
+  }
+
+  function castVote(slug, choice) {
+    const votes = loadVotes();
+    const state = voteState(slug);
+
+    if (state.mine === choice) {
+      if (choice === "like") state.likes -= 1;
+      if (choice === "dislike") state.dislikes -= 1;
+      state.mine = null;
+    } else {
+      if (state.mine === "like") state.likes -= 1;
+      if (state.mine === "dislike") state.dislikes -= 1;
+      if (choice === "like") state.likes += 1;
+      if (choice === "dislike") state.dislikes += 1;
+      state.mine = choice;
+    }
+
+    state.likes = Math.max(0, state.likes);
+    state.dislikes = Math.max(0, state.dislikes);
+    votes[slug] = state;
+    saveVotes(votes);
+    return state;
+  }
+
   function setEmpty() {
     document.title = "Dev Blog, alolaxd";
+    document.body?.classList.remove("post-open");
     view.innerHTML = '<p class="blog-empty">Nothing here yet...</p>';
   }
 
@@ -281,6 +328,46 @@
     });
   }
 
+  function attachCardLinks() {
+    view.querySelectorAll(".post-card[data-slug]").forEach((card) => {
+      const open = () => {
+        window.location.href = `blog.html?post=${encodeURIComponent(card.dataset.slug)}`;
+      };
+
+      card.addEventListener("click", (event) => {
+        if (event.target.closest("a, button")) return;
+        open();
+      });
+      card.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
+        }
+      });
+    });
+  }
+
+  function attachReactions() {
+    view.querySelectorAll(".post-reactions[data-slug]").forEach((container) => {
+      const slug = container.dataset.slug;
+      const buttons = container.querySelectorAll("button[data-vote]");
+
+      const paint = (state) => {
+        buttons.forEach((button) => {
+          const choice = button.dataset.vote;
+          const count = choice === "like" ? state.likes : state.dislikes;
+          button.querySelector(".count").textContent = String(count);
+          button.setAttribute("aria-pressed", String(state.mine === choice));
+        });
+      };
+
+      paint(voteState(slug));
+      buttons.forEach((button) => {
+        button.addEventListener("click", () => paint(castVote(slug, button.dataset.vote)));
+      });
+    });
+  }
+
   function renderList(posts) {
     const sorted = sortPosts(posts);
     if (!sorted.length) {
@@ -289,6 +376,7 @@
     }
 
     document.title = "Dev Blog, alolaxd";
+    document.body?.classList.remove("post-open");
     const allTags = Array.from(new Set(sorted.flatMap((post) => post.tags))).sort();
     let html = `<div class="blog-header"><h2>Blog posts</h2><p>${sorted.length} post${sorted.length === 1 ? "" : "s"} so far.</p></div>`;
 
@@ -308,7 +396,7 @@
       }
 
       const tags = post.tags.map((tag) => `<li>${escapeHtml(tag)}</li>`).join("");
-      html += `<article class="post-card" data-tags="${escapeHtml(post.tags.join(" "))}">`;
+      html += `<article class="post-card" role="link" tabindex="0" data-slug="${escapeHtml(post.slug)}" data-tags="${escapeHtml(post.tags.join(" "))}">`;
       html += `<div class="post-meta"><time datetime="${escapeHtml(post.date)}">${escapeHtml(formatDate(post.date))}</time> · ${readingTime(post.body)} min read</div>`;
       html += `<h3><a href="blog.html?post=${encodeURIComponent(post.slug)}">${escapeHtml(post.title)}</a></h3>`;
       html += `<p>${escapeHtml(excerpt(post))}</p>`;
@@ -318,10 +406,12 @@
 
     view.innerHTML = html;
     attachFilters();
+    attachCardLinks();
   }
 
   function renderPost(post, allPosts) {
     document.title = `${post.title}, alolaxd`;
+    document.body?.classList.add("post-open");
     const sorted = sortPosts(allPosts);
     const index = sorted.findIndex((item) => item.slug === post.slug);
     const newer = index > 0 ? sorted[index - 1] : null;
@@ -339,23 +429,35 @@
       : "";
 
     view.innerHTML = `
-      <a class="post-back" href="blog.html">← All posts</a>
-      <article class="post">
-        <header class="post-header">
-          <h1>${escapeHtml(post.title)}</h1>
-          <div class="post-meta">
-            by alolaxd · <time datetime="${escapeHtml(post.date)}">${escapeHtml(formatDate(post.date))}</time>
-            · ${readingTime(post.body)} min read
+      <div class="post-overlay" role="dialog" aria-modal="true" aria-label="${escapeHtml(post.title)}">
+        <div class="post-overlay-bar">
+          <a class="post-close" href="blog.html">× Close</a>
+          <span>Dev Blog</span>
+        </div>
+        <article class="post post-fullscreen">
+          <header class="post-header">
+            <h1>${escapeHtml(post.title)}</h1>
+            <div class="post-meta">
+              by alolaxd · <time datetime="${escapeHtml(post.date)}">${escapeHtml(formatDate(post.date))}</time>
+              · ${readingTime(post.body)} min read
+            </div>
+            ${tags}
+          </header>
+          <div class="post-content">${renderMarkdown(post.body)}</div>
+          <div class="post-reactions" data-slug="${escapeHtml(post.slug)}" aria-label="Rate this post">
+            <button type="button" class="reaction like" data-vote="like" aria-pressed="false">👍 Like <span class="count">0</span></button>
+            <button type="button" class="reaction dislike" data-vote="dislike" aria-pressed="false">👎 Dislike <span class="count">0</span></button>
           </div>
-          ${tags}
-        </header>
-        <div class="post-content">${renderMarkdown(post.body)}</div>
-        <footer class="post-footer">
-          <a href="${safeUrl(`${POSTS_DIR}${post.file}`)}" target="_blank" rel="noopener noreferrer">View raw Markdown</a>
-          <nav class="post-nav" aria-label="More posts">${newerLink}${olderLink}</nav>
-        </footer>
-      </article>
+          <footer class="post-footer">
+            <a href="${safeUrl(`${POSTS_DIR}${post.file}`)}" target="_blank" rel="noopener noreferrer">View raw Markdown</a>
+            <nav class="post-nav" aria-label="More posts">${newerLink}${olderLink}</nav>
+          </footer>
+        </article>
+      </div>
     `;
+
+    view.querySelector(".post-close")?.focus();
+    attachReactions();
   }
 
   async function loadIndex() {
@@ -373,6 +475,12 @@
   }
 
   async function init() {
+    document.addEventListener?.("keydown", (event) => {
+      if (event.key === "Escape" && view.querySelector(".post-overlay")) {
+        window.location.href = "blog.html";
+      }
+    });
+
     try {
       const index = await loadIndex();
       const posts = index
@@ -386,12 +494,14 @@
       }
 
       if (!/^[a-z0-9-]+$/.test(requested)) {
+        document.body?.classList.remove("post-open");
         view.innerHTML = '<p class="blog-error">That post was not found.</p>';
         return;
       }
 
       const entry = index.find((item) => item.slug === requested);
       if (!entry) {
+        document.body?.classList.remove("post-open");
         view.innerHTML = '<p class="blog-error">That post was not found.</p>';
         return;
       }
@@ -407,6 +517,7 @@
 
       renderPost(post, posts);
     } catch (error) {
+      document.body?.classList.remove("post-open");
       view.innerHTML = `<p class="blog-error">Could not load posts right now. ${escapeHtml(error.message || "")}</p>`;
     }
   }
