@@ -22,13 +22,6 @@
     return url;
   }
 
-  function slugify(value) {
-    return String(value ?? "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-  }
-
   function parseValue(raw) {
     const value = raw.trim();
     if (value.startsWith("[") && value.endsWith("]")) {
@@ -57,323 +50,6 @@
     }
 
     return { data, body: text.slice(end + 5).trim() };
-  }
-
-  function inlineMarkdown(text) {
-    const codes = [];
-    const withBreaks = String(text ?? "").split("\n").join("\u0000BR\u0000");
-    let html = escapeHtml(withBreaks);
-
-    html = html.replace(/`([^`]+)`/g, (_, code) => {
-      codes.push(`<code>${code}</code>`);
-      return `\u0000CODE${codes.length - 1}\u0000`;
-    });
-
-    html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) =>
-      `<img src="${safeUrl(url)}" alt="${alt}" loading="lazy" />`
-    );
-    html = html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, url) =>
-      `<a href="${safeUrl(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`
-    );
-    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    html = html.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-    html = html.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-
-    return html
-      .replace(/\u0000CODE(\d+)\u0000/g, (_, index) => codes[Number(index)] ?? "")
-      .replace(/\u0000BR\u0000/g, "<br>");
-  }
-
-  function renderProse(text) {
-    const lines = String(text ?? "").split("\n");
-    const output = [];
-    let paragraph = [];
-    let list = null;
-    let quote = [];
-
-    const flushParagraph = () => {
-      if (!paragraph.length) return;
-      output.push(`<p>${inlineMarkdown(paragraph.join("\n"))}</p>`);
-      paragraph = [];
-    };
-    const flushList = () => {
-      if (!list) return;
-      const items = list.items.map((item) => `<li>${inlineMarkdown(item)}</li>`).join("");
-      output.push(`<${list.type}>${items}</${list.type}>`);
-      list = null;
-    };
-    const flushQuote = () => {
-      if (!quote.length) return;
-      output.push(`<blockquote>${renderProse(quote.join("\n"))}</blockquote>`);
-      quote = [];
-    };
-    const flushAll = () => {
-      flushParagraph();
-      flushList();
-      flushQuote();
-    };
-
-    for (const rawLine of lines) {
-      const line = rawLine.trimEnd();
-
-      if (!line.trim()) {
-        flushAll();
-        continue;
-      }
-
-      const heading = line.match(/^(#{1,6})\s+(.*)$/);
-      if (heading) {
-        flushAll();
-        const level = heading[1].length;
-        const id = slugify(heading[2]);
-        output.push(`<h${level}${id ? ` id="${id}"` : ""}>${inlineMarkdown(heading[2])}</h${level}>`);
-        continue;
-      }
-
-      if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
-        flushAll();
-        output.push("<hr />");
-        continue;
-      }
-
-      const quoted = line.match(/^>\s?(.*)$/);
-      if (quoted) {
-        flushParagraph();
-        flushList();
-        quote.push(quoted[1]);
-        continue;
-      }
-
-      const unordered = line.match(/^\s*[-*+]\s+(.*)$/);
-      if (unordered) {
-        flushParagraph();
-        flushQuote();
-        if (!list || list.type !== "ul") {
-          flushList();
-          list = { type: "ul", items: [] };
-        }
-        list.items.push(unordered[1]);
-        continue;
-      }
-
-      const ordered = line.match(/^\s*\d+[.)]\s+(.*)$/);
-      if (ordered) {
-        flushParagraph();
-        flushQuote();
-        if (!list || list.type !== "ol") {
-          flushList();
-          list = { type: "ol", items: [] };
-        }
-        list.items.push(ordered[1]);
-        continue;
-      }
-
-      flushList();
-      flushQuote();
-      paragraph.push(line.trim());
-    }
-
-    flushAll();
-    return output.join("\n");
-  }
-
-  const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const wordList = (words) => `\\b(?:${words.map(escapeRegExp).sort((a, b) => b.length - a.length).join("|")})\\b`;
-
-  const stringDouble = '"(?:\\\\.|[^"\\\\])*"';
-  const stringSingle = "'(?:\\\\.|[^'\\\\])*'";
-  const stringBacktick = '`(?:\\\\.|[^`\\\\])*`';
-  const stringTripleDouble = '"""[\\s\\S]*?"""';
-  const stringTripleSingle = "'''[\\s\\S]*?'''";
-  const stringCurlyDouble = '“(?:\\\\.|[^”\\\\])*”';
-  const stringCurlySingle = '‘(?:\\\\.|[^’\\\\])*’';
-  const commentSlash = '//.*|/\\*[\\s\\S]*?\\*/';
-  const commentHash = '#.*';
-  const numberPattern = '\\b(?:0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?)\\b';
-  const functionPattern = '\\b[A-Za-z_$][A-Za-z0-9_$]*(?=\\s*\\()';
-
-  const LANGUAGE_HIGHLIGHTS = {
-    python: {
-      comment: commentHash,
-      string: `${stringTripleDouble}|${stringTripleSingle}|${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
-      number: numberPattern,
-      keyword: wordList([
-        "False", "None", "True", "and", "as", "assert", "async", "await", "break",
-        "case", "class", "continue", "def", "del", "elif", "else", "except", "finally",
-        "for", "from", "global", "if", "import", "in", "is", "lambda", "match",
-        "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"
-      ]),
-      builtin: wordList([
-        "print", "len", "range", "str", "int", "float", "bool", "list", "dict", "set",
-        "tuple", "open", "input", "super", "self", "enumerate", "zip", "sum", "min", "max"
-      ]),
-      function: functionPattern
-    },
-    swift: {
-      comment: commentSlash,
-      string: `${stringDouble}|${stringCurlyDouble}`,
-      number: numberPattern,
-      keyword: wordList([
-        "actor", "any", "as", "async", "await", "break", "case", "catch", "class",
-        "continue", "default", "defer", "deinit", "didSet", "do", "else", "enum",
-        "extension", "fallthrough", "false", "final", "for", "func", "guard", "if",
-        "import", "in", "init", "inout", "let", "nil", "private", "protected", "public",
-        "repeat", "return", "self", "some", "static", "struct", "subscript", "super",
-        "switch", "throw", "throws", "true", "try", "typealias", "var", "where",
-        "while", "willSet"
-      ]),
-      builtin: wordList([
-        "print", "debugPrint", "dump", "min", "max", "Int", "String", "Bool", "Double",
-        "Array", "Dictionary", "Set", "URL", "Data", "Date"
-      ]),
-      function: functionPattern
-    },
-    javascript: {
-      comment: commentSlash,
-      string: `${stringBacktick}|${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
-      number: numberPattern,
-      keyword: wordList([
-        "async", "await", "break", "case", "catch", "class", "const", "continue",
-        "debugger", "default", "delete", "do", "else", "export", "extends", "false",
-        "finally", "for", "from", "function", "if", "import", "in", "instanceof", "let",
-        "new", "null", "of", "return", "static", "super", "switch", "this", "throw",
-        "true", "try", "typeof", "undefined", "var", "void", "while", "with", "yield"
-      ]),
-      builtin: wordList([
-        "console", "document", "window", "Math", "JSON", "Array", "Object", "String",
-        "Number", "Boolean", "Promise", "setTimeout", "setInterval", "fetch", "alert"
-      ]),
-      function: functionPattern
-    },
-    c: {
-      comment: commentSlash,
-      string: `${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
-      number: numberPattern,
-      keyword: wordList([
-        "auto", "break", "case", "char", "const", "continue", "default", "do", "double",
-        "else", "enum", "extern", "float", "for", "goto", "if", "inline", "int", "long",
-        "register", "restrict", "return", "short", "signed", "sizeof", "static", "struct",
-        "switch", "typedef", "union", "unsigned", "void", "volatile", "while"
-      ]),
-      builtin: wordList(["printf", "fprintf", "malloc", "calloc", "realloc", "free", "memcpy", "strlen"]),
-      function: functionPattern
-    },
-    bash: {
-      comment: commentHash,
-      string: `${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
-      number: numberPattern,
-      keyword: wordList([
-        "case", "cd", "do", "done", "echo", "elif", "else", "esac", "export", "fi",
-        "for", "function", "if", "in", "local", "return", "set", "then", "while"
-      ]),
-      builtin: wordList(["grep", "sed", "awk", "cat", "curl", "git", "make", "sudo"]),
-      function: functionPattern
-    },
-    json: {
-      string: `${stringDouble}|${stringCurlyDouble}`,
-      number: numberPattern,
-      keyword: wordList(["true", "false", "null"])
-    },
-    css: {
-      comment: '/\\*[\\s\\S]*?\\*/',
-      string: `${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
-      number: numberPattern,
-      property: '[A-Za-z-]+(?=\\s*:)',
-      keyword: wordList(["important", "inherit", "initial", "none", "auto"]),
-      function: functionPattern
-    },
-    html: {
-      comment: '<!--[\\s\\S]*?-->',
-      tag: '</?[A-Za-z][A-Za-z0-9-]*',
-      attribute: '[A-Za-z-]+(?==)',
-      string: `${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
-      number: numberPattern
-    },
-    sql: {
-      comment: `${commentSlash}|--.*`,
-      string: `${stringSingle}|${stringDouble}|${stringCurlySingle}|${stringCurlyDouble}`,
-      number: numberPattern,
-      keyword: wordList([
-        "SELECT", "FROM", "WHERE", "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
-        "CREATE", "TABLE", "DROP", "ALTER", "JOIN", "ON", "GROUP", "ORDER", "BY", "LIMIT",
-        "AND", "OR", "NOT", "NULL", "AS", "DISTINCT", "HAVING", "ASC", "DESC"
-      ]),
-      function: functionPattern
-    }
-  };
-
-  LANGUAGE_HIGHLIGHTS.py = LANGUAGE_HIGHLIGHTS.python;
-  LANGUAGE_HIGHLIGHTS.js = LANGUAGE_HIGHLIGHTS.javascript;
-  LANGUAGE_HIGHLIGHTS.node = LANGUAGE_HIGHLIGHTS.javascript;
-  LANGUAGE_HIGHLIGHTS.ts = LANGUAGE_HIGHLIGHTS.javascript;
-  LANGUAGE_HIGHLIGHTS.typescript = LANGUAGE_HIGHLIGHTS.javascript;
-  LANGUAGE_HIGHLIGHTS.cpp = LANGUAGE_HIGHLIGHTS.c;
-  LANGUAGE_HIGHLIGHTS["c++"] = LANGUAGE_HIGHLIGHTS.c;
-  LANGUAGE_HIGHLIGHTS.objc = LANGUAGE_HIGHLIGHTS.c;
-  LANGUAGE_HIGHLIGHTS["objective-c"] = LANGUAGE_HIGHLIGHTS.c;
-  LANGUAGE_HIGHLIGHTS.sh = LANGUAGE_HIGHLIGHTS.bash;
-  LANGUAGE_HIGHLIGHTS.shell = LANGUAGE_HIGHLIGHTS.bash;
-  LANGUAGE_HIGHLIGHTS.zsh = LANGUAGE_HIGHLIGHTS.bash;
-  LANGUAGE_HIGHLIGHTS.xml = LANGUAGE_HIGHLIGHTS.html;
-
-  const HIGHLIGHT_ORDER = ["comment", "tag", "attribute", "string", "number", "keyword", "builtin", "property", "function"];
-  const GENERIC_HIGHLIGHT = {
-    comment: `${commentSlash}|${commentHash}`,
-    string: `${stringTripleDouble}|${stringTripleSingle}|${stringBacktick}|${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
-    number: numberPattern,
-    keyword: wordList(["true", "false", "null", "nil", "None"]),
-    function: functionPattern
-  };
-
-  function highlightCode(code, rawLanguage) {
-    const language = String(rawLanguage || "").toLowerCase();
-    const config = LANGUAGE_HIGHLIGHTS[language] || GENERIC_HIGHLIGHT;
-    const sources = HIGHLIGHT_ORDER
-      .filter((name) => config[name])
-      .map((name) => `(?<${name}>${config[name]})`);
-
-    if (!sources.length) return escapeHtml(code);
-
-    const pattern = new RegExp(sources.join("|"), "gm");
-    let result = "";
-    let lastIndex = 0;
-    let match;
-
-    while ((match = pattern.exec(code)) !== null) {
-      if (match[0].length === 0) {
-        pattern.lastIndex += 1;
-        continue;
-      }
-      result += escapeHtml(code.slice(lastIndex, match.index));
-      const type = Object.keys(match.groups).find((name) => match.groups[name] !== undefined);
-      result += type
-        ? `<span class="tok-${type}">${escapeHtml(match[0])}</span>`
-        : escapeHtml(match[0]);
-      lastIndex = match.index + match[0].length;
-    }
-
-    return result + escapeHtml(code.slice(lastIndex));
-  }
-
-  function renderMarkdown(markdown) {
-    const normalized = String(markdown ?? "").replace(/\r\n/g, "\n");
-    return normalized.split("```").map((chunk, index) => {
-      if (index % 2 === 0) return renderProse(chunk);
-
-      const firstNewline = chunk.indexOf("\n");
-      let language = "";
-      let code = chunk;
-      if (firstNewline !== -1) {
-        const possibleLanguage = chunk.slice(0, firstNewline).trim();
-        if (/^[\w+-]+$/.test(possibleLanguage)) {
-          language = possibleLanguage;
-          code = chunk.slice(firstNewline + 1);
-        }
-      }
-
-      const cleanedCode = code.replace(/^\n|\n$/g, "");
-      return `<pre><code class="language-${escapeHtml(language)}">${highlightCode(cleanedCode, language)}</code></pre>`;
-    }).join("\n");
   }
 
   function formatDate(value) {
@@ -642,7 +318,7 @@
     attachCardLinks();
   }
 
-  function renderPost(post, allPosts) {
+  function renderPost(post, allPosts, html) {
     document.title = `${post.title}, alolaxd`;
     document.body?.classList.add("post-open");
     const sorted = sortPosts(allPosts);
@@ -676,7 +352,7 @@
             </div>
             ${tags}
           </header>
-          <div class="post-content">${renderMarkdown(post.body)}</div>
+          <div class="post-content">${html ?? `<p class="post-plain">${escapeHtml(post.body)}</p>`}</div>
           <div class="post-reactions" data-slug="${escapeHtml(post.slug)}" aria-label="Rate this post">
             <button type="button" class="reaction like" data-vote="like" aria-pressed="false">👍 Like <span class="count">0</span></button>
             <button type="button" class="reaction dislike" data-vote="dislike" aria-pressed="false">👎 Dislike <span class="count">0</span></button>
@@ -705,6 +381,12 @@
     const response = await fetch(`${POSTS_DIR}${encodeURIComponent(file)}?t=${Date.now()}`, { cache: "no-store" });
     if (!response.ok) throw new Error(`post request failed (${response.status})`);
     return response.text();
+  }
+
+  async function loadHtml(file) {
+    const name = file.replace(/\.md$/, ".html");
+    const response = await fetch(`${POSTS_DIR}${encodeURIComponent(name)}?t=${Date.now()}`, { cache: "no-store" });
+    return response.ok ? response.text() : null;
   }
 
   async function init() {
@@ -739,7 +421,8 @@
         return;
       }
 
-      const raw = await loadPost(normalizePost(entry).file);
+      const file = normalizePost(entry).file;
+      const [raw, html] = await Promise.all([loadPost(file), loadHtml(file)]);
       const parsed = parseFrontMatter(raw);
       const post = normalizePost(entry, parsed.data, parsed.body);
 
@@ -748,7 +431,7 @@
         return;
       }
 
-      renderPost(post, posts);
+      renderPost(post, posts, html);
     } catch (error) {
       document.body?.classList.remove("post-open");
       view.innerHTML = `<p class="blog-error">Could not load posts right now. ${escapeHtml(error.message || "")}</p>`;
