@@ -9,5 +9,16 @@
 
     ],
     "title" : "Welcome to the blog!"
+  },
+  {
+    "date" : "2026-12-17",
+    "description" : "",
+    "draft" : false,
+    "file" : "playloader-sideload-through-swift-playgrounds-now-at-100-stars.md",
+    "slug" : "playloader-sideload-through-swift-playgrounds-now-at-100-stars",
+    "tags" : [
+
+    ],
+    "title" : "PlayLoader: sideload through Swift Playgrounds, now at 100 stars!"
   }
 ]
