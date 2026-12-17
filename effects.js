@@ -1,6 +1,68 @@
       document.getElementById("year").textContent = new Date().getFullYear();
 
       (() => {
+        const TTL = 6 * 60 * 60 * 1000;
+        const STORAGE_KEY = "alola-github-stars";
+        const nodes = Array.from(document.querySelectorAll(".stars[data-repo]"));
+        if (!nodes.length) return;
+
+        let cache = {};
+        try {
+          cache = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
+        } catch {
+          cache = {};
+        }
+
+        const isStale = (entry) =>
+          !entry
+          || !Number.isFinite(entry.count)
+          || !Number.isFinite(entry.time)
+          || Date.now() - entry.time > TTL;
+
+        const apply = (node, count) => {
+          const target = node.querySelector("[data-star-count]") || node;
+          target.textContent = String(count);
+          node.setAttribute("aria-label", `${count} GitHub stars`);
+        };
+
+        nodes.forEach((node) => {
+          const entry = cache[node.dataset.repo];
+          if (entry && Number.isFinite(entry.count)) apply(node, entry.count);
+        });
+
+        async function refresh(targets) {
+          await Promise.all(targets.map(async (node) => {
+            const repo = node.dataset.repo;
+            const path = repo.split("/").map(encodeURIComponent).join("/");
+            try {
+              const response = await fetch(`https://api.github.com/repos/${path}`, {
+                headers: { Accept: "application/vnd.github+json" },
+                cache: "no-store"
+              });
+              if (!response.ok) return;
+              const data = await response.json();
+              const count = Number(data.stargazers_count);
+              if (!Number.isFinite(count)) return;
+              apply(node, count);
+              cache[repo] = { count, time: Date.now() };
+            } catch {
+              // Keep the last known count if GitHub is unavailable.
+            }
+          }));
+
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cache));
+          } catch {
+            // Cached counts are optional.
+          }
+        }
+
+        const staleNodes = nodes.filter((node) => isStale(cache[node.dataset.repo]));
+        if (staleNodes.length) refresh(staleNodes);
+        window.setInterval(() => refresh(nodes), TTL);
+      })();
+
+      (() => {
         const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const rand = (min, max) => min + Math.random() * (max - min);
         const colors = [
