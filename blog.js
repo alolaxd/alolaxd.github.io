@@ -185,6 +185,8 @@
   const stringBacktick = '`(?:\\\\.|[^`\\\\])*`';
   const stringTripleDouble = '"""[\\s\\S]*?"""';
   const stringTripleSingle = "'''[\\s\\S]*?'''";
+  const stringCurlyDouble = '“(?:\\\\.|[^”\\\\])*”';
+  const stringCurlySingle = '‘(?:\\\\.|[^’\\\\])*’';
   const commentSlash = '//.*|/\\*[\\s\\S]*?\\*/';
   const commentHash = '#.*';
   const numberPattern = '\\b(?:0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?)\\b';
@@ -193,7 +195,7 @@
   const LANGUAGE_HIGHLIGHTS = {
     python: {
       comment: commentHash,
-      string: `${stringTripleDouble}|${stringTripleSingle}|${stringDouble}|${stringSingle}`,
+      string: `${stringTripleDouble}|${stringTripleSingle}|${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
       number: numberPattern,
       keyword: wordList([
         "False", "None", "True", "and", "as", "assert", "async", "await", "break",
@@ -209,7 +211,7 @@
     },
     swift: {
       comment: commentSlash,
-      string: stringDouble,
+      string: `${stringDouble}|${stringCurlyDouble}`,
       number: numberPattern,
       keyword: wordList([
         "actor", "any", "as", "async", "await", "break", "case", "catch", "class",
@@ -228,7 +230,7 @@
     },
     javascript: {
       comment: commentSlash,
-      string: `${stringBacktick}|${stringDouble}|${stringSingle}`,
+      string: `${stringBacktick}|${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
       number: numberPattern,
       keyword: wordList([
         "async", "await", "break", "case", "catch", "class", "const", "continue",
@@ -245,7 +247,7 @@
     },
     c: {
       comment: commentSlash,
-      string: `${stringDouble}|${stringSingle}`,
+      string: `${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
       number: numberPattern,
       keyword: wordList([
         "auto", "break", "case", "char", "const", "continue", "default", "do", "double",
@@ -258,7 +260,7 @@
     },
     bash: {
       comment: commentHash,
-      string: `${stringDouble}|${stringSingle}`,
+      string: `${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
       number: numberPattern,
       keyword: wordList([
         "case", "cd", "do", "done", "echo", "elif", "else", "esac", "export", "fi",
@@ -268,13 +270,13 @@
       function: functionPattern
     },
     json: {
-      string: stringDouble,
+      string: `${stringDouble}|${stringCurlyDouble}`,
       number: numberPattern,
       keyword: wordList(["true", "false", "null"])
     },
     css: {
       comment: '/\\*[\\s\\S]*?\\*/',
-      string: `${stringDouble}|${stringSingle}`,
+      string: `${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
       number: numberPattern,
       property: '[A-Za-z-]+(?=\\s*:)',
       keyword: wordList(["important", "inherit", "initial", "none", "auto"]),
@@ -284,12 +286,12 @@
       comment: '<!--[\\s\\S]*?-->',
       tag: '</?[A-Za-z][A-Za-z0-9-]*',
       attribute: '[A-Za-z-]+(?==)',
-      string: `${stringDouble}|${stringSingle}`,
+      string: `${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
       number: numberPattern
     },
     sql: {
       comment: `${commentSlash}|--.*`,
-      string: `${stringSingle}|${stringDouble}`,
+      string: `${stringSingle}|${stringDouble}|${stringCurlySingle}|${stringCurlyDouble}`,
       number: numberPattern,
       keyword: wordList([
         "SELECT", "FROM", "WHERE", "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE",
@@ -317,7 +319,7 @@
   const HIGHLIGHT_ORDER = ["comment", "tag", "attribute", "string", "number", "keyword", "builtin", "property", "function"];
   const GENERIC_HIGHLIGHT = {
     comment: `${commentSlash}|${commentHash}`,
-    string: `${stringTripleDouble}|${stringTripleSingle}|${stringBacktick}|${stringDouble}|${stringSingle}`,
+    string: `${stringTripleDouble}|${stringTripleSingle}|${stringBacktick}|${stringDouble}|${stringSingle}|${stringCurlyDouble}|${stringCurlySingle}`,
     number: numberPattern,
     keyword: wordList(["true", "false", "null", "nil", "None"]),
     function: functionPattern
