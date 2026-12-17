@@ -1,0 +1,40 @@
+<h1>PlayLoader: sideload through Swift Playgrounds!</h1>
+<p>You can now install <a href="https://sidestore.io" rel="nofollow">SideStore</a> (or sideload any .ipa) on an iPad without a computer, using a Swift Playgrounds app called <strong>PlayLoader</strong>. I'm one of the lead contributors, and in honor of it reaching 100 STARS (thank you so much :3) i’m making this post to talk about it.</p>
+<h2>Why it was hard</h2>
+<p>Sideloading has always needed a computer for the first install. Swift Playgrounds can build and run apps on an iPad, but only from Swift source code. It can't build Rust, C or C++, or link prebuilt libraries. That rules out almost every sideloading tool, so we rewrote what we needed in pure Swift:</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Normally</th>
+<th>PlayLoader</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>em_proxy (Rust)</td>
+<td><a href="https://github.com/PlayLoader/PlayProxy">PlayProxy</a></td>
+</tr>
+<tr>
+<td>libimobiledevice / idevice</td>
+<td><a href="https://github.com/IntelRyzenYT/swift-rsd">swift-rsd</a></td>
+</tr>
+<tr>
+<td>AltSign, zsign, anisette clients</td>
+<td><a href="https://github.com/stossy11/StosSign">StosSign</a> by stossy11</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>PlayProxy is my Swift port of em_proxy. It loops VPN traffic back to the device by swapping each packet's source and destination addresses:</p>
+<div class="highlight highlight-source-swift"><pre class="notranslate"><span class="pl-k">for</span> <span class="pl-s1">i</span> <span class="pl-k">in</span> <span class="pl-c1">0</span><span class="pl-c1">..&lt;</span><span class="pl-c1">4</span> <span class="pl-kos">{</span> <span class="pl-s1">bytes</span><span class="pl-kos">.</span><span class="pl-en">swapAt</span><span class="pl-kos">(</span><span class="pl-c1">12</span> <span class="pl-c1">+</span> <span class="pl-s1">i</span><span class="pl-kos">,</span> <span class="pl-c1">16</span> <span class="pl-c1">+</span> <span class="pl-s1">i</span><span class="pl-kos">)</span> <span class="pl-kos">}</span></pre></div>
+<p>iPadOS 27 can pair with itself, so PlayLoader pairs, signs in to your Apple ID, signs SideStore and installs it, all on the iPad.</p>
+<h2>How to use it</h2>
+<p>You'll need an iPad on iPadOS 27 or later, Swift Playgrounds and WireGuard.</p>
+<ol>
+<li>Download PlayLoader from <a href="https://github.com/PlayLoader/PlayLoader/releases">Releases</a></li>
+<li>Import the SideStore <code class="notranslate">.conf</code> into WireGuard and turn it on</li>
+<li>Run PlayLoader in Swift Playgrounds and follow the steps</li>
+</ol>
+<p>iPhone isn't supported <strong>yet</strong>, because Swift Playgrounds isn't on iPhone. (Until we find a method)</p>
+<h2>My part</h2>
+<p>I worked on PlayProxy, the install and signing flow, the switch to StosSign, and fixes to swift-rsd. Thanks to the <a href="https://github.com/PlayLoader">rest of the PlayLoader team</a>, <a href="https://github.com/stossy11">stossy11</a> for <a href="https://github.com/stossy11/StosSign">StosSign</a>, and the <a href="https://github.com/SideStore">Sidestore team</a>.</p>
+<p><a href="https://github.com/PlayLoader/PlayLoader">PlayLoader on GitHub</a></p>
